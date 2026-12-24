@@ -2,7 +2,9 @@ name: iOS app
 # Builds the unsigned IPA. On main it is also published under Releases.
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main]
+    paths: ["ios/**", "public/cards/**", ".github/workflows/ios.yml"]
+  pull_request:
     paths: ["ios/**", "public/cards/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:

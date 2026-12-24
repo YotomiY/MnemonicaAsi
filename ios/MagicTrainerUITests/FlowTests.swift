@@ -136,6 +136,9 @@ final class FlowTests: XCTestCase {
         shot("13-progress")
         app.swipeUp()
         shot("14-progress-more")
+        // The tab bar shrinks while scrolling down and comes back on the way up.
+        app.swipeDown(); app.swipeDown()
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Settings"].tap()
         sleep(1)
         shot("15-settings")

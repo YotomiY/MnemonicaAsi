@@ -89,13 +89,14 @@ struct Figures<Content: View>: View {
 struct PrimaryLabel: View {
     let text: String
     var icon: String?
+    @Environment(\.isEnabled) private var enabled
     var body: some View {
         HStack(spacing: 8) {
             if let icon { Image(systemName: icon) }
             Text(text)
         }
         .font(.headline)
-        .foregroundStyle(Color.accentInk)
+        .foregroundStyle(enabled ? Color.accentInk : .muted)
         .frame(maxWidth: .infinity, minHeight: 34)
     }
 }

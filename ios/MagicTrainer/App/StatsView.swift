@@ -77,6 +77,7 @@ struct StatsView: View {
             }
             .chartXSelection(value: $day)
             .chartYScale(domain: 0...top)
+            .chartXScale(range: .plotDimension(padding: 18))
             .chartYAxis {
                 AxisMarks(values: .automatic(desiredCount: 4)) { v in
                     AxisGridLine().foregroundStyle(Color.line)

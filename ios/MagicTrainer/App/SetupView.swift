@@ -14,6 +14,7 @@ struct SetupView: View {
             case .custom: CustomForm(counts: $app.settings.custom)
             }
         }
+        .tint(.good)
         .felt()
         .navigationTitle(app.t(Labels.module(module)))
         .toolbar(.hidden, for: .tabBar)

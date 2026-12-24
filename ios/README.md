@@ -28,8 +28,8 @@ be imported in the app.
 
 ## Build it
 
-GitHub builds it on every push that touches the app (`.github/workflows/ios.yml`);
-pushes to `main` publish a new release. On a Mac, open `MagicTrainer.xcodeproj` with
+GitHub builds and tests it for pull requests, and every change to it on `main`
+publishes a new release (`.github/workflows/ios.yml`). On a Mac, open `MagicTrainer.xcodeproj` with
 Xcode 26. The project has no dependencies.
 
 - `MagicTrainer/Core`: cards, stack, rules, session engine, statistics. No UI; test it with `swift test`, on Linux too.
