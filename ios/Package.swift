@@ -5,6 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "TrainerCore",
+    platforms: [.macOS(.v14), .iOS(.v17)],
     targets: [
         .target(name: "TrainerCore", path: "MagicTrainer/Core"),
         .testTarget(name: "TrainerCoreTests", dependencies: ["TrainerCore"]),

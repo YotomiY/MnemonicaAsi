@@ -164,17 +164,20 @@ private struct MnemonicaForm: View {
 private struct AcaanForm: View {
     @Binding var o: AcaanOptions
     @Environment(AppModel.self) private var app
+    private var about: String {
+        switch o.mode {
+        case .practice: app.t("No clock and no limits.", "Sin reloj ni límites.")
+        case .speed: app.t("Against the clock; moves on by itself. Faster answers score more.", "A contrarreloj; avanza solo. Cuanto más rápido, más puntos.")
+        case .accuracy: app.t("Only correct answers count. Missed exercises come back until you get them.", "Solo cuenta acertar. Los ejercicios fallados vuelven hasta que salgan.")
+        case .challenge: app.t("All stages under one time limit.", "Todas las fases con un único límite de tiempo.")
+        case .review: app.t("Repeats the exercises you last got wrong.", "Repite los ejercicios que fallaste la última vez.")
+        }
+    }
     var body: some View {
         Section {
             Picker(app.t("Mode", "Modo"), selection: $o.mode.animation()) { ForEach(AcaanMode.allCases, id: \.self) { Text(app.t(Labels.mode($0.rawValue))).tag($0) } }
         } footer: {
-            Text(switch o.mode {
-            case .practice: app.t("No clock and no limits.", "Sin reloj ni límites.")
-            case .speed: app.t("Against the clock; moves on by itself. Faster answers score more.", "A contrarreloj; avanza solo. Cuanto más rápido, más puntos.")
-            case .accuracy: app.t("Only correct answers count. Missed exercises come back until you get them.", "Solo cuenta acertar. Los ejercicios fallados vuelven hasta que salgan.")
-            case .challenge: app.t("All stages under one time limit.", "Todas las fases con un único límite de tiempo.")
-            case .review: app.t("Repeats the exercises you last got wrong.", "Repite los ejercicios que fallaste la última vez.")
-            })
+            Text(about)
         }
         if o.mode != .review {
             Section {

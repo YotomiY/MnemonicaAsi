@@ -7,13 +7,15 @@ Spanish, dark and light, phone to desktop.
 Next.js · TypeScript · Tailwind CSS · Supabase (login, database, images) · Recharts.
 It runs on the free plans of Vercel and Supabase.
 
-## Two things you need to provide
+There is also a native **iPhone app** that needs no server: [install it](ios/README.md).
 
-1. **Card images.** Add your Butterfly backs to `public/cards` ([names](public/cards/README.md))
-   or upload them in Admin → Butterfly.
-2. **The ACAAN method.** The break and handling rules are not included, because the
-   original instructions were not supplied. Enter them in Admin → ACAAN
-   ([how](docs/ACAAN_RULES.md)). Until then only stage 1 is available.
+## One thing you need to provide
+
+**The ACAAN method.** The break and handling rules are not included, because the
+original instructions were not supplied. Enter them in Admin → ACAAN
+([how](docs/ACAAN_RULES.md)). Until then only stage 1 is available.
+
+The Butterfly backs are in `public/cards`. Replace them there or in Admin → Butterfly.
 
 ## Put it online for free
 
