@@ -1,0 +1,7 @@
+build/
+.build/
+Payload/
+shots/
+*.xcresult
+*.ipa
+xcuserdata/

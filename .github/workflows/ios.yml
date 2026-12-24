@@ -1,15 +1,84 @@
 name: iOS app
+# Builds the unsigned IPA. On main it is also published under Releases.
 on:
   push:
-    branches: ["claude/**"]
+    branches: [main, "claude/**"]
+    paths: ["ios/**", "public/cards/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  probe:
+  ipa:
     runs-on: macos-26
+    timeout-minutes: 30
     steps:
-      - run: |
-          { sw_vers; ls /Applications | grep Xcode; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version; xcrun simctl list devices available | grep -E "iPhone|iOS" | head -40; } | tee probe.txt
-          while IFS= read -r l; do echo "::notice::$l"; done < probe.txt
-      - uses: actions/upload-artifact@v4
-        with: { name: probe, path: probe.txt }
+      - uses: actions/checkout@v5
+      - name: Logic tests
+        run: swift test --package-path ios
+      - name: Build IPA
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project MagicTrainer.xcodeproj -scheme MagicTrainer -configuration Release -destination "generic/platform=iOS" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build 2>&1 | grep -E "error|warning:|BUILD|note: .*error" | sort -u
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MagicTrainer.app Payload/
+          zip -qry CardMagic.ipa Payload
+          ls -la CardMagic.ipa Payload/MagicTrainer.app
+          plutil -p Payload/MagicTrainer.app/Info.plist
+          test "$(ls Payload/MagicTrainer.app/cards/*.jpeg | wc -l)" -eq 55
+      - uses: actions/upload-artifact@v5
+        with: { name: CardMagic, path: ios/CardMagic.ipa }
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Play through the app
+        working-directory: ios
+        run: |
+          set -o pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(r,x['udid'],x['name']) for r,l in d.items() if 'iOS-26' in r for x in l if 'iPhone' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']]
+          print(sorted(c)[-1][1])")
+          xcodebuild -project MagicTrainer.xcodeproj -scheme MagicTrainer -destination "id=$DEVICE" -derivedDataPath build -resultBundlePath result.xcresult test 2>&1 \
+            | grep -E "error|Test Case|TEST|BUILD|failed" 
+      - name: Print the screenshots
+        if: always()
+        working-directory: ios
+        run: |
+          xcrun xcresulttool export attachments --path result.xcresult --output-path shots
+          python3 - <<'PY'
+          import json,subprocess,base64
+          for t in json.load(open('shots/manifest.json')):
+              for a in t['attachments']:
+                  n=a['suggestedHumanReadableName']
+                  if not n[:2].isdigit(): continue
+                  f='shots/'+a['exportedFileName']; o='shots/o.jpg'
+                  subprocess.run(['sips','-Z','1100','-s','format','jpeg','-s','formatOptions','55',f,'--out',o],check=True,stdout=subprocess.DEVNULL)
+                  b=base64.b64encode(open(o,'rb').read()).decode()
+                  for i in range(0,len(b),4000): print(f"SHOT {n.split('_')[0]} {b[i:i+4000]}")
+          PY
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: [ipa, simulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with: { name: CardMagic }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ios-${{ github.run_number }}
+        run: |
+          gh release create "$TAG" CardMagic.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Card Magic for iPhone (build ${{ github.run_number }})" \
+            --notes "Unsigned IPA for iOS 26 or later. Install it with AltStore, SideStore or Sideloadly, which sign it with your own Apple ID. Steps: ios/README.md"
