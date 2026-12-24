@@ -37,7 +37,7 @@ struct SettingsView: View {
                 Section(app.t("Cards and rules", "Cartas y reglas")) {
                     NavigationLink { StackEditor() } label: { LabeledContent(app.t("Stack order", "Orden de la baraja"), value: app.stack == .mnemonica ? "Mnemonica" : app.t("Your own", "Propio")) }
                     NavigationLink { BacksEditor() } label: { LabeledContent(app.t("Marked cards in use", "Cartas marcadas en uso"), value: "\(55 - app.disabled.count) / 55") }
-                    NavigationLink { AcaanEditor() } label: { LabeledContent(app.t("ACAAN rules", "Reglas del ACAAN"), value: app.config.acaan.hasRules ? app.t("Entered", "Introducidas") : app.t("Missing", "Faltan")) }
+                    NavigationLink { AcaanEditor() } label: { LabeledContent(app.t("ACAAN rules", "Reglas del ACAAN"), value: app.config.acaan == .book ? app.t("From the book", "Del libro") : app.t("Your own", "Propias")) }
                         .accessibilityIdentifier("acaan-rules")
                 }
                 Section {

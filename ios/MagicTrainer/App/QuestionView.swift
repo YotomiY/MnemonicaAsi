@@ -119,7 +119,7 @@ struct QuestionDisplay: View {
                 CardFace(code: q.spec.card, width: 124, hidden: !showCard && !revealed)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(app.t("Number", "Número")).font(.subheadline).foregroundStyle(Color.muted)
-                    Text(String(number)).font(.display(76, .bold)).monospacedDigit()
+                    Text(String(number)).font(.display(76, .bold)).monospacedDigit().accessibilityIdentifier("number")
                     if showPosition, let pos = q.pos {
                         Text(app.t("Card at \(pos)", "Carta en la \(pos)")).font(.headline).foregroundStyle(Color.muted)
                     }

@@ -42,6 +42,8 @@ export interface Question extends QuestionSpec {
   accepted: string[];
   /** The solution as a person reads it. */
   solution: string;
+  /** Explains a solution with more than one answer. */
+  note?: string;
   /** Stack position the question is about, for per-position statistics. */
   pos?: number;
   /** Questions sharing a group form one exercise (ACAAN stages). */

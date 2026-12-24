@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Where the owner of the instructions enters them. Nothing about the method is built in.
+/// Changes the built-in rules, for anyone who does the routine differently.
 struct AcaanEditor: View {
     @Environment(AppModel.self) private var app
     @State private var coverage: Coverage?
@@ -13,8 +13,8 @@ struct AcaanEditor: View {
         let d = app.acaanDraft
         Form {
             Section {
-                Text(app.t("The break calculation and the handling must come from the original instructions, so the app contains neither. Write them here as formulas; the app checks all 2,704 card and number combinations before it uses them.",
-                           "El cálculo de la break y el manejo deben salir de las instrucciones originales, así que la app no incluye ninguno. Escríbelos aquí como fórmulas; la app comprueba las 2.704 combinaciones de carta y número antes de usarlos."))
+                Text(app.t("The app follows the book. Change the rules here if you do it differently; all 2,704 card and number combinations are checked before they are used.",
+                           "La app sigue el libro. Cambia aquí las reglas si lo haces de otra manera; las 2.704 combinaciones de carta y número se comprueban antes de usarlas."))
                     .font(.subheadline)
                 field(app.t("Source (book, page, video)", "Fuente (libro, página, vídeo)"), $app.acaanDraft.source)
             }
@@ -51,7 +51,7 @@ struct AcaanEditor: View {
                     VStack(alignment: .leading, spacing: 8) {
                         formula(app.t("When (empty = always)", "Cuándo (vacío = siempre)"), $r.when)
                         ForEach(d.handlingOptions) { o in
-                            Toggle(o.label.isEmpty ? o.id : o.label, isOn: Binding { r.accept.contains(o.id) } set: { on in
+                            Toggle(o.label.isEmpty ? o.id : AcaanConfig.pick(o.label, app.lang), isOn: Binding { r.accept.contains(o.id) } set: { on in
                                 if on { r.accept.append(o.id) } else { r.accept.removeAll { $0 == o.id } }
                             })
                         }
@@ -80,12 +80,11 @@ struct AcaanEditor: View {
                     }
                 }
             }
-            if app.config.acaan.hasRules {
-                Button(app.t("Remove the rules in use", "Quitar las reglas en uso"), role: .destructive) {
-                    var c = AcaanConfig(); c.challengeSeconds = app.config.acaan.challengeSeconds
-                    app.config.acaan = c
+            if d != .book {
+                Button(app.t("Restore the book's rules", "Restaurar las reglas del libro"), systemImage: "arrow.uturn.backward") {
+                    app.config.acaan = .book
+                    app.acaanDraft = .book
                 }
-                .foregroundStyle(Color.bad)
             }
         }
         .felt()
@@ -117,7 +116,7 @@ struct AcaanEditor: View {
                     Count(label: app.t("and number", "y número"), value: $number, range: 1...52, step: 1)
                     let s = AcaanEngine(d).solve(app.stack, card: card, number: number)
                     if let b = s.breaks { LabeledContent("Break", value: b.map { String(Int($0)) }.joined(separator: " / ")) }
-                    if let h = s.handling { LabeledContent(app.t("Handling", "Manejo"), value: h.map { id in d.handlingOptions.first { $0.id == id }?.label ?? id }.joined(separator: " / ")) }
+                    if let h = s.handling { LabeledContent(app.t("Handling", "Manejo"), value: h.map { id in d.localized(app.lang).handlingOptions.first { $0.id == id }?.label ?? id }.joined(separator: " / ")) }
                 } else {
                     ForEach(Array((c.errors + c.problems).enumerated()), id: \.offset) { Label($0.element, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.bad).font(.subheadline) }
                     if c.problemCount > c.problems.count { Text(app.t("and \(c.problemCount - c.problems.count) more", "y \(c.problemCount - c.problems.count) más")).foregroundStyle(Color.muted) }

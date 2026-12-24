@@ -61,7 +61,7 @@ struct Settings: Codable, Equatable {
 struct Config: Codable, Equatable {
     var stack = Stack.mnemonica.cards
     var disabledCards: [String] = []
-    var acaan = AcaanConfig()
+    var acaan = AcaanConfig.book
 }
 
 enum Merge {

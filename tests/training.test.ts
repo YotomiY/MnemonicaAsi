@@ -24,9 +24,11 @@ describe("questions", () => {
     [{ kind: "ac_position", card: "9D", num: 3 }, "52"], [{ kind: "bf_identify", card: "Joker_2" }, "Joker_2"],
   ] as const)("%j → %s", (spec, answer) => expect(buildQuestion(spec, ctx)!.accepted).toEqual([answer]));
 
-  it("does not invent ACAAN stages 2 and 3", () => {
-    expect(buildQuestion({ kind: "ac_break", card: "AS", num: 5 }, ctx)).toBeNull();
-    expect(buildQuestion({ kind: "ac_handling", card: "AS", num: 5 }, ctx)).toBeNull();
+  it("skips ACAAN stages without rules", () => {
+    const none = { ...ctx, acaan: createEngine({ ...DEFAULT_ACAAN, breakRules: [], handlingRules: [] }) };
+    expect(buildQuestion({ kind: "ac_break", card: "AS", num: 5 }, ctx)!.accepted).toEqual(["2"]);
+    expect(buildQuestion({ kind: "ac_break", card: "AS", num: 5 }, none)).toBeNull();
+    expect(buildQuestion({ kind: "ac_handling", card: "AS", num: 5 }, none)).toBeNull();
   });
   it("offers four distinct choices including the answer", () => {
     for (const difficulty of ["easy", "normal", "hard"] as const) {

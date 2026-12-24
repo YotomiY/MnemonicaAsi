@@ -1,16 +1,24 @@
-# ACAAN rules: what is missing and how to add it
+# ACAAN rules
 
-**The app does not contain the break calculation or the deck-handling decision of
-Asi Wind's ACAAN.** The project brief requires both to come from the original
-instructions, and those were not supplied. Nothing has been guessed:
+The built-in rules follow the routine's own description (Asi Wind, *Repertoire*,
+"A.W.A.C.A.A.N.", pp. 20-27). `pos` is the card's stack position, `num` the named number.
 
-| Stage | Status |
-| --- | --- |
-| 1. Position of the card in the Mnemonica | Works |
-| 2. Where to obtain the break | Locked until a rule is published |
-| 3. How to take the deck | Locked until options and rules are published |
+| Case | Break at | Taking the cards out |
+| --- | --- | --- |
+| `num` = `pos` | 0 | no shift |
+| `num` < `pos` | `pos - num` | below 26: box in the right hand; above 26: box goes to the left hand |
+| `num` > `pos` | `52 - (num - pos)` | the same |
 
-## Adding the rules
+- **Slide card.** It ends up at the bottom, which costs one card when the position is low
+  and the number high. The book gives rough limits. Moving a real deck shows that it matters
+  whenever `num - pos` is 26 or more, except for number 52. The answer is then
+  `51 - (num - pos)`; without the slide card the normal one is right, so both are accepted.
+- **Exactly 26.** The book doesn't say which handling to use, so both are accepted.
+
+The tests shift a deck for all 2,704 combinations and check that the card lands on its number.
+The book's presentation, sleights and alternatives, such as counting from the bottom, are left out.
+
+## Changing the rules
 
 Go to **Admin → ACAAN**. The editor tests as you type; nothing reaches users until
 you press **Publish**, which stays disabled until
@@ -19,8 +27,8 @@ you press **Publish**, which stays disabled until
 - all 2,704 combinations (52 cards × 52 numbers) have an answer, and
 - you have written where the rules come from.
 
-"Insert a sample" fills in meaningless arithmetic that shows the format. It is not
-the routine.
+"Load the book's rules" brings back the built-in ones. Write options and notes as
+`English | Español` to translate them.
 
 ### Break rules
 
@@ -51,8 +59,8 @@ Operators: `+ - * / %`, `== != < <= > >=`, `and or not`, `condition ? a : b`,
 parentheses, and `mod(a, n)`, `abs`, `min`, `max`, `floor`, `ceil`, `round`.
 `mod` never returns a negative number, so `mod(x, 52)` goes round the deck (0–51).
 
-## Putting them in the code instead
+## In the code
 
-Edit `DEFAULT_ACAAN` in `src/data/acaan.ts`. The demo uses those defaults too, so
-rules placed there are visible to anyone; rules published from the admin panel are
-only visible to active accounts.
+The built-in rules are `DEFAULT_ACAAN` in `src/data/acaan.ts` and `AcaanConfig.book` in
+`ios/MagicTrainer/Core/Acaan.swift`. The demo uses them too, so anyone can see them.
+Rules published from the admin panel are only visible to active accounts.

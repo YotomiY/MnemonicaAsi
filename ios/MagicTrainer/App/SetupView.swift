@@ -192,11 +192,11 @@ private struct AcaanForm: View {
                         LabeledContent(app.t(k.label)) { Label(app.t("Needs rules", "Faltan reglas"), systemImage: "lock.fill").font(.subheadline) }
                     }
                 }
-                if app.openStages.count < 3 { NavigationLink(app.t("Enter the trick's rules", "Introducir las reglas del juego")) { AcaanEditor() } }
+                if app.openStages.count < 3 { NavigationLink(app.t("Edit the rules", "Editar las reglas")) { AcaanEditor() } }
             } header: { Text(app.t("Stages", "Fases")) } footer: {
                 if app.openStages.count < 3 {
-                    Text(app.t("The break and handling methods come from Asi Wind's instructions, which the app does not contain. Enter them once and these stages open.",
-                               "Los métodos de la break y del manejo están en las instrucciones de Asi Wind, que la app no contiene. Introdúcelos una vez y estas fases se abren."))
+                    Text(app.t("The rules in use leave these stages out.",
+                               "Las reglas en uso no incluyen estas fases."))
                 }
             }
         }

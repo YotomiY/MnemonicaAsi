@@ -3,11 +3,6 @@ import Foundation
 enum Difficulty: String, Codable, CaseIterable { case easy, normal, hard }
 
 /// ACAAN rules. The JSON is interchangeable with the web app's export.
-///
-/// PLACEHOLDER: the break rule and the handling rules are NOT included. They have
-/// to come from the routine's own instructions, which were not supplied, and must
-/// not be invented. Stage 1 works; stages 2 and 3 stay locked until rules are
-/// entered in Settings → ACAAN rules. See docs/ACAAN_RULES.md.
 struct AcaanConfig: Codable, Equatable {
     struct Rule: Codable, Equatable, Identifiable {
         var id = UUID()
@@ -33,16 +28,56 @@ struct AcaanConfig: Codable, Equatable {
         var easy = 45, normal = 25, hard = 12
         subscript(d: Difficulty) -> Int { d == .easy ? easy : d == .hard ? hard : normal }
     }
+    /// The routine as its author describes it, the same rules as the web app.
+    /// The tests check them by shifting a real deck.
+    static let book: AcaanConfig = {
+        var c = AcaanConfig()
+        c.source = "Asi Wind, Repertoire, \"A.W.A.C.A.A.N.\", pp. 20-27"
+        c.breakRules = [
+            Rule(when: "num == pos", accept: ["0"]),
+            Rule(when: "num < pos", accept: ["pos - num"]),
+            // The slide card moves to the bottom, which costs one card here. The book describes
+            // this as a low position with a high number; these are exactly the cases it affects.
+            Rule(when: "num - pos >= 26 and num < 52", accept: ["51 - (num - pos)", "52 - (num - pos)"],
+                 note: "First number with the slide card, second without it. | El primer número, con la carta deslizante; el segundo, sin ella."),
+            Rule(accept: ["52 - (num - pos)"]),
+        ]
+        c.handlingOptions = [
+            Option(id: "right", label: "Box in the right hand, left hand takes the cards out | Caja en la mano derecha; la izquierda saca las cartas"),
+            Option(id: "left", label: "Box goes to the left hand, right hand takes the cards out | La caja pasa a la izquierda; la derecha saca las cartas"),
+            Option(id: "none", label: "No shift, take the cards out as they are | Sin salto; se sacan las cartas tal cual"),
+        ]
+        c.handlingRules = [
+            Rule(when: "num == pos", accept: ["none"]),
+            // The book separates breaks below and above 26 and leaves 26 itself open.
+            Rule(when: "abs(pos - num) == 26", accept: ["right", "left"]),
+            Rule(when: "brk < 26", accept: ["right"]),
+            Rule(accept: ["left"]),
+        ]
+        return c
+    }()
+
+    /// Picks a language from "English | Español". Text without the bar serves both.
+    static func pick(_ text: String, _ lang: Lang) -> String {
+        let parts = text.components(separatedBy: " | ")
+        return lang == .es && parts.count > 1 ? parts[1] : parts[0]
+    }
+    func localized(_ lang: Lang) -> AcaanConfig {
+        var c = self
+        for i in c.handlingOptions.indices { c.handlingOptions[i].label = Self.pick(c.handlingOptions[i].label, lang) }
+        return c
+    }
+
     var hasRules: Bool { !breakRules.isEmpty || !handlingRules.isEmpty }
 }
 
 struct AcaanEngine {
     static let breakVars: Set<String> = ["pos", "num", "deck", "value", "suit", "red"]
-    struct Solution: Equatable { var breaks: [Double]?; var handling: [String]? }
+    struct Solution: Equatable { var breaks: [Double]?; var handling: [String]?; var note: String? }
 
     /// Problems that stop the rules being used, e.g. a typo in a formula.
     private(set) var errors: [String] = []
-    private var breakRules: [(when: Expression, accept: [Expression])] = []
+    private var breakRules: [(when: Expression, accept: [Expression], note: String?)] = []
     private var handlingRules: [(when: Expression, accept: [String])] = []
     private let optionCount: Int
     var breakReady: Bool { errors.isEmpty && !breakRules.isEmpty }
@@ -65,7 +100,7 @@ struct AcaanEngine {
             if answers.isEmpty { errors.append("Break rule \(i + 1): no answer given") }
             let w = condition(r.when, Self.breakVars, "Break rule \(i + 1) condition")
             let a = answers.compactMap { compile($0, Self.breakVars, "Break rule \(i + 1) answer") }
-            if let w { breakRules.append((w, a)) }
+            if let w { breakRules.append((w, a, r.note?.isEmpty == false ? r.note : nil)) }
         }
         let ids = Set(c.handlingOptions.map(\.id))
         if ids.count != c.handlingOptions.count { errors.append("Handling options: two options share an id") }
@@ -85,9 +120,10 @@ struct AcaanEngine {
             "pos": Double(pos), "num": Double(number), "deck": 52, "red": c.suit.isRed ? 1 : 0,
             "value": Double(Card.values.firstIndex(of: c.value)! + 1), "suit": Double(Suit.allCases.firstIndex(of: c.suit)! + 1),
         ]
-        let breaks = breakRules.first { $0.when(v) != 0 }?.accept.map { $0(v) }
+        let rule = breakRules.first { $0.when(v) != 0 }
+        let breaks = rule?.accept.map { $0(v) }
         v["brk"] = breaks?.first ?? .nan
-        return Solution(breaks: breaks, handling: handlingRules.first { $0.when(v) != 0 }?.accept)
+        return Solution(breaks: breaks, handling: handlingRules.first { $0.when(v) != 0 }?.accept, note: rule?.note)
     }
 }
 

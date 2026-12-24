@@ -1,6 +1,7 @@
 "use client";
 import { Trophy } from "lucide-react";
 import { Button, Panel, pct, Stat } from "@/components/ui";
+import { pickText } from "@/data/acaan";
 import { useApp } from "@/hooks/useApp";
 import { useL } from "@/hooks/useLang";
 import { RECORD_MIN, summarize } from "@/modules/statistics/compute";
@@ -12,8 +13,8 @@ import type { Attempt, TrainingSession } from "./types";
 /** Table of answers, shared by the report and the history page. */
 export function AttemptTable({ attempts }: { attempts: Attempt[] }) {
   const L = useL();
-  const { config } = useApp();
-  const options = [...config.acaan.handlingOptions, ...config.butterfly.filter((c) => c.special)];
+  const { config, settings } = useApp();
+  const options = [...config.acaan.handlingOptions.map((o) => ({ ...o, label: pickText(o.label, settings.lang) })), ...config.butterfly.filter((c) => c.special)];
   return (
     <div className="overflow-x-auto">
       <table className="tnum w-full text-left text-sm">

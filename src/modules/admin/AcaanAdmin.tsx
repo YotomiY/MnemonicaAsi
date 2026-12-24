@@ -2,7 +2,7 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Choices, Field, Group, inputClass, Notice, NumberInput, Panel, Select, TextInput } from "@/components/ui";
-import type { AcaanConfig } from "@/data/acaan";
+import { DEFAULT_ACAAN, type AcaanConfig } from "@/data/acaan";
 import { cardLabel } from "@/data/cards";
 import { useApp } from "@/hooks/useApp";
 import { useL } from "@/hooks/useLang";
@@ -10,16 +10,6 @@ import { checkCoverage, createEngine, parseAcaanImport } from "@/modules/acaan/r
 import { useDifficultyLabels } from "@/modules/settings/SharedFields";
 import { download } from "@/utils/export";
 import { useSave } from "./useSave";
-
-/** Shows the rule format. Plain arithmetic with no connection to the routine. */
-const SAMPLE = {
-  breakRules: [
-    { when: "num == 52", accept: ["0"], note: "Sample: a special case" },
-    { when: "", accept: ["mod(pos + num, 52)"], note: "Sample: every other case" },
-  ],
-  handlingOptions: [{ id: "a", label: "Sample option A" }, { id: "b", label: "Sample option B" }],
-  handlingRules: [{ when: "brk > 26", accept: ["a"] }, { when: "", accept: ["b"] }],
-};
 
 export function AcaanAdmin() {
   const { config, store } = useApp();
@@ -82,11 +72,11 @@ function Editor({ draft: d, setDraft }: { draft: AcaanConfig; setDraft(c: AcaanC
       <Notice tone={live.breakReady && live.handlingReady ? "good" : "warn"}>
         {live.breakReady && live.handlingReady
           ? L("Published: all three stages are available for training.", "Publicado: las tres fases están disponibles para entrenar.")
-          : L("The app ships without the break and handling rules because the routine's instructions were not supplied. Enter them here from your own source; nothing is guessed.", "La app se entrega sin las reglas de la break y del manejo porque no se facilitaron las instrucciones del juego. Introdúcelas aquí desde tu propia fuente; no se inventa nada.")}
+          : L("The published rules leave out stage 2 or stage 3, so it can't be trained.", "Las reglas publicadas no incluyen la fase 2 o la 3, así que no se puede entrenar.")}
       </Notice>
 
-      <Panel title={L("How rules work", "Cómo funcionan las reglas")} action={<Button size="sm" onClick={() => (!hasRules || confirm(L("Replace the rules in the editor?", "¿Sustituir las reglas del editor?"))) && set({ ...SAMPLE, source: "" })}>{L("Insert a sample (not the routine)", "Insertar un ejemplo (no es el juego)")}</Button>}>
-        <p className="mb-3 max-w-prose text-muted">{L("Rules are read from top to bottom and the first whose condition is true gives the answer. Leave the condition empty for “in all other cases”.", "Las reglas se leen de arriba abajo y la primera cuya condición se cumple da la respuesta. Deja la condición vacía para «en los demás casos».")}</p>
+      <Panel title={L("How rules work", "Cómo funcionan las reglas")} action={<Button size="sm" onClick={() => (!hasRules || confirm(L("Replace the rules in the editor?", "¿Sustituir las reglas del editor?"))) && setDraft(DEFAULT_ACAAN)}>{L("Load the book's rules", "Cargar las reglas del libro")}</Button>}>
+        <p className="mb-3 max-w-prose text-muted">{L("Rules are read from top to bottom and the first whose condition is true gives the answer. Leave the condition empty for “in all other cases”.", "Las reglas se leen de arriba abajo y la primera cuya condición se cumple da la respuesta. Deja la condición vacía para «en los demás casos».")} {L("To translate an option or a note, write “English | Español”.", "Para traducir una opción o una nota, escribe «English | Español».")}</p>
         <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
           {[
             ["pos", L("position of the card, 1–52", "posición de la carta, 1–52")],
@@ -125,7 +115,7 @@ function Editor({ draft: d, setDraft }: { draft: AcaanConfig; setDraft(c: AcaanC
         <ul className="space-y-2">
           {d.handlingOptions.map((o, i) => (
             <li key={o.id} className="flex items-center gap-2">
-              <TextInput aria-label={L(`Option ${i + 1}`, `Opción ${i + 1}`)} value={o.label} maxLength={120} placeholder={L("Describe this way of handling the deck", "Describe esta manera de coger el mazo")} onChange={(e) => set({ handlingOptions: edit(d.handlingOptions, i, { label: e.target.value }) })} />
+              <TextInput aria-label={L(`Option ${i + 1}`, `Opción ${i + 1}`)} value={o.label} maxLength={240} placeholder={L("Describe this way of handling the deck", "Describe esta manera de coger el mazo")} onChange={(e) => set({ handlingOptions: edit(d.handlingOptions, i, { label: e.target.value }) })} />
               <RowTools i={i} n={d.handlingOptions.length} move={(to) => set({ handlingOptions: move(d.handlingOptions, i, to) })}
                 remove={() => set({ handlingOptions: without(d.handlingOptions, i), handlingRules: d.handlingRules.map((r) => ({ ...r, accept: r.accept.filter((a) => a !== o.id) })) })} />
             </li>

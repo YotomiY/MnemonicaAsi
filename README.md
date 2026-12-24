@@ -9,11 +9,8 @@ It runs on the free plans of Vercel and Supabase.
 
 There is also a native **iPhone app** that needs no server: [install it](ios/README.md).
 
-## One thing you need to provide
-
-**The ACAAN method.** The break and handling rules are not included, because the
-original instructions were not supplied. Enter them in Admin → ACAAN
-([how](docs/ACAAN_RULES.md)). Until then only stage 1 is available.
+The ACAAN arithmetic and handling follow the book; you can change them in Admin → ACAAN
+([rules](docs/ACAAN_RULES.md)).
 
 The Butterfly backs are in `public/cards`. Replace them there or in Admin → Butterfly.
 

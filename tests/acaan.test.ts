@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ACAAN, type AcaanConfig } from "@/data/acaan";
+import { DEFAULT_ACAAN, pickText, type AcaanConfig } from "@/data/acaan";
 import { DEFAULT_STACK } from "@/data/mnemonica";
 import { checkCoverage, createEngine, parseAcaanImport } from "@/modules/acaan/rules";
 import { acaanSpecs } from "@/modules/acaan/logic";
@@ -16,10 +16,29 @@ const FAKE: AcaanConfig = {
 };
 
 describe("ACAAN rules", () => {
-  it("ships without any method", () => {
+  it("puts the named card at the named number in all 2704 cases", () => {
     const e = createEngine(DEFAULT_ACAAN);
-    expect(e).toMatchObject({ breakReady: false, handlingReady: false, errors: [] });
-    expect(e.solve(DEFAULT_STACK, "4C", 10)).toEqual({ breaks: null, handling: null });
+    expect(checkCoverage(DEFAULT_ACAAN, DEFAULT_STACK)).toMatchObject({ valid: true, checked: 2704 });
+    /** The shift: the top `b` cards go below. The slide card, 9D, then ends up at the bottom. */
+    const shift = (b: number, slide = false) =>
+      slide ? [...DEFAULT_STACK.slice(b, 51), ...DEFAULT_STACK.slice(0, b), DEFAULT_STACK[51]] : [...DEFAULT_STACK.slice(b), ...DEFAULT_STACK.slice(0, b)];
+    for (const card of DEFAULT_STACK)
+      for (let num = 1; num <= 52; num++) {
+        const { breaks } = e.solve(DEFAULT_STACK, card, num);
+        expect(shift(breaks!.at(-1)!)[num - 1]).toBe(card);
+        if (breaks!.length === 2) expect(shift(breaks![0], true)[num - 1]).toBe(card);
+      }
+  });
+  it.each([
+    // The book's own examples, then an equal number, and the cases where the hands are open.
+    ["5D", 17, [8], ["right"]], ["5D", 37, [40], ["left"]], ["7D", 41, [13, 14], ["right"]], ["9C", 11, [33], ["left"]],
+    ["5D", 25, [0], ["none"]], ["4C", 27, [25, 26], ["right", "left"]], ["2C", 1, [26], ["right", "left"]], ["7D", 52, [3], ["right"]],
+  ])("%s at %i", (card, num, breaks, handling) => {
+    expect(createEngine(DEFAULT_ACAAN).solve(DEFAULT_STACK, card, num)).toMatchObject({ breaks, handling });
+  });
+  it("leaves out stages without rules", () => {
+    const none = { ...DEFAULT_ACAAN, breakRules: [], handlingRules: [] };
+    expect(createEngine(none)).toMatchObject({ breakReady: false, handlingReady: false, errors: [] });
   });
   it("uses the first matching rule and passes the break to handling", () => {
     const e = createEngine(FAKE);
@@ -38,6 +57,9 @@ describe("ACAAN rules", () => {
     const e = createEngine({ ...FAKE, breakRules: [{ when: "", accept: ["pos +"] }], handlingRules: [{ when: "", accept: ["zzz"] }] });
     expect(e.errors).toHaveLength(2);
     expect(e.breakReady).toBe(false);
+  });
+  it("translates options", () => {
+    expect([pickText("a | b", "en"), pickText("a | b", "es"), pickText("a", "es")]).toEqual(["a", "b", "a"]);
   });
   it("round-trips through import", () => {
     expect(parseAcaanImport(JSON.stringify(FAKE), DEFAULT_ACAAN)).toMatchObject({ handlingOptions: FAKE.handlingOptions });

@@ -183,7 +183,7 @@ extension AppModel {
         guard let a else { return t("Out of time", "Sin tiempo") }
         if a == "known" { return t("Known", "La sabía") }
         if a == "missed" { return t("Not known", "No la sabía") }
-        if kind == .handling { return config.acaan.handlingOptions.first { $0.id == a }?.label ?? a }
+        if kind == .handling { return config.acaan.handlingOptions.first { $0.id == a }.map { AcaanConfig.pick($0.label, lang) } ?? a }
         return Card.label(a, lang)
     }
 }

@@ -203,6 +203,16 @@ struct FeedbackBar: View {
     @Environment(AppModel.self) private var app
     @State private var shown = false
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            row
+            if let note = q.note { Text(AcaanConfig.pick(note, app.lang)).font(.footnote).foregroundStyle(Color.muted) }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .glassEffect(.regular.tint((a.ok ? Color.good : .bad).opacity(0.22)), in: .rect(cornerRadius: 26, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .onAppear { shown = true }
+    }
+    private var row: some View {
         HStack(spacing: 14) {
             Image(systemName: a.ok ? "checkmark.circle.fill" : "xmark.circle.fill").font(.system(size: 32))
                 .foregroundStyle(a.ok ? Color.good : .bad)
@@ -220,10 +230,6 @@ struct FeedbackBar: View {
                 Text(Format.time(Double(a.ms))).font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 14)
-        .glassEffect(.regular.tint((a.ok ? Color.good : .bad).opacity(0.22)), in: .rect(cornerRadius: 26, style: .continuous))
-        .accessibilityElement(children: .contain)
-        .onAppear { shown = true }
     }
 }
 
@@ -254,6 +260,7 @@ struct ExerciseSummary: View {
                         Text(Format.time(Double(a.ms))).font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
                     }
                 }
+                if let note = q.note { Text(AcaanConfig.pick(note, app.lang)).font(.footnote).foregroundStyle(Color.muted) }
             }
             Text(app.t("Number", "Número") + " \(questions[0].spec.num ?? 0)").font(.footnote).foregroundStyle(Color.muted)
         }

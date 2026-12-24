@@ -79,17 +79,46 @@ final class FlowTests: XCTestCase {
         shot("08-perfect-report")
     }
 
-    func testAcaanStaysLockedWithoutRules() {
+    private func type(_ n: Int) { for d in String(n) { tap("digit-\(d)") }; tap("submit") }
+    private func expectCorrect() {
+        XCTAssertTrue(app.descendants(matching: .any)["correct"].firstMatch.waitForExistence(timeout: 5), "marked wrong")
+    }
+    /// The card on screen as a position in the stack.
+    private func cardOnScreen() -> Int {
+        let card = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "(A|[2-9]|10|J|Q|K) of (Spades|Hearts|Diamonds|Clubs)")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        let words = card.label.components(separatedBy: " of ")
+        return stack.firstIndex(of: words[0] + String(words[1].first!))! + 1
+    }
+
+    /// All three stages, worked out here with the book's plain arithmetic.
+    func testAcaan() {
         launch()
         app.swipeUp()
         tap("tile-acaan")
-        XCTAssertTrue(app.staticTexts["Needs rules"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
         shot("09-acaan-setup")
         tap("start")
-        sleep(1)
-        shot("10-acaan-question")
-        tap("digit-6"); tap("digit-0"); tap("submit")
-        XCTAssertFalse(app.buttons["continue"].waitForExistence(timeout: 1), "60 is not a position and must not be recorded")
+        for i in 0..<2 {
+            let pos = cardOnScreen(), num = Int(app.staticTexts["number"].firstMatch.label)!
+            if i == 0 {
+                shot("10-acaan-position")
+                type(60)
+                XCTAssertFalse(app.buttons["continue"].waitForExistence(timeout: 1), "60 is not a position and must not be recorded")
+            }
+            type(pos)
+            expectCorrect(); tap("continue")
+            let cut = num == pos ? 0 : num < pos ? pos - num : 52 - (num - pos)
+            type(cut)
+            expectCorrect()
+            if i == 0 { usleep(700_000); shot("10b-acaan-break") }
+            tap("continue")
+            if i == 0 { usleep(700_000); shot("10c-acaan-handling") }
+            app.buttons[cut == 0 ? "option-none" : cut <= 26 ? "option-right" : "option-left"].firstMatch.tap()
+            expectCorrect(); tap("continue")
+            if i == 0 { usleep(700_000); shot("10d-acaan-result") }
+            tap("continue")
+        }
     }
 
     func testBrowsing() {

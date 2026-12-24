@@ -1,3 +1,4 @@
+import { pickText } from "@/data/acaan";
 import type { AppConfig } from "@/data/config";
 import { resolveOptions, type AcaanOptions, type MnemonicaOptions, type ModuleId, type ResolvedOptions, type Settings } from "@/data/settings";
 import type { AcaanEngine } from "@/modules/acaan/rules";
@@ -37,7 +38,7 @@ export function createRun(req: RunRequest, config: AppConfig, settings: Settings
     acaanText: {
       breakQuestion: config.acaan.breakQuestion,
       handlingQuestion: config.acaan.handlingQuestion,
-      options: config.acaan.handlingOptions,
+      options: config.acaan.handlingOptions.map((o) => ({ ...o, label: pickText(o.label, settings.lang) })),
     },
     difficulty: req.options.difficulty,
     answerStyle: req.answerStyle ?? "typed",

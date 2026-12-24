@@ -11,6 +11,8 @@ export interface AcaanSolution {
   /** Accepted break answers, best first; null = no rule covers this case. */
   breaks: number[] | null;
   handling: string[] | null;
+  /** Note of the break rule that applied. */
+  note?: string;
 }
 export interface AcaanEngine {
   breakReady: boolean;
@@ -43,6 +45,7 @@ export function createEngine(config: AcaanConfig): AcaanEngine {
     return {
       when: comp(r.when, BREAK_VARS, `${at} condition`, true),
       accept: accept.map((a) => comp(a, BREAK_VARS, `${at} answer`)),
+      note: r.note || undefined,
     };
   });
   const ids = new Set(config.handlingOptions.map((o) => o.id));
@@ -75,7 +78,7 @@ export function createEngine(config: AcaanConfig): AcaanEngine {
       const br = breakRules.find((r) => r.when!(vars));
       const breaks = br ? [...new Set(br.accept.map((a) => a!(vars)))] : null;
       const hr = handlingRules.find((r) => r.when!({ ...vars, brk: breaks ? breaks[0] : NaN }));
-      return { breaks, handling: hr ? hr.accept : null };
+      return { breaks, handling: hr ? hr.accept : null, note: br?.note };
     },
   };
 }

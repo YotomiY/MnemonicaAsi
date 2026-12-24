@@ -59,6 +59,8 @@ struct Question: Identifiable, Equatable {
     let accepted: [String]
     let solution: String
     let pos: Int?
+    /// Explains a solution with more than one answer.
+    var note: String? = nil
     /// Set when the solution is a card that can be shown.
     var solutionCard: String? { Card.standard.contains(accepted[0]) || Card.specials.contains(accepted[0]) ? accepted[0] : nil }
 
@@ -150,7 +152,7 @@ struct QuestionBuilder {
                 let b = found.map { String(Int($0)) }
                 let q = acaanConfig.breakQuestion
                 return Question(spec: s, prompt: q.isEmpty ? Phrase("Where must the break be?", "¿Dónde hay que obtener la break?") : Phrase(q, q),
-                                display: display, input: .number(0...52), accepted: b, solution: b.joined(separator: " / "), pos: pos)
+                                display: display, input: .number(0...52), accepted: b, solution: b.joined(separator: " / "), pos: pos, note: solved.note)
             }
             guard engine.handlingReady, let h = solved.handling else { return nil }
             let q = acaanConfig.handlingQuestion

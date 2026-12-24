@@ -5,6 +5,7 @@ import { CardInput, ChoiceInput, NumberPad } from "@/components/AnswerInputs";
 import { Clock } from "@/components/Clock";
 import { QuestionDisplay } from "@/components/QuestionDisplay";
 import { Button, cx, pct, Progress } from "@/components/ui";
+import { pickText } from "@/data/acaan";
 import { cardLabel } from "@/data/cards";
 import { useApp } from "@/hooks/useApp";
 import { useKeys } from "@/hooks/useKeys";
@@ -217,10 +218,17 @@ export function Runner({ run, onFinish, onCancel }: { run: Run; onFinish(s: Trai
 
 const optionsOf = (q: Question) => (q.input.type === "choice" ? q.input.options : q.input.type === "card" ? q.input.specials : undefined);
 
+/** The same note in both languages, "English | Español". */
+function SolutionNote({ q }: { q: Question }) {
+  const L = useL();
+  return q.note ? <p className="mt-2 text-sm text-muted">{L(pickText(q.note, "en"), pickText(q.note, "es"))}</p> : null;
+}
+
 function Feedback({ q, a }: { q: Question; a: Attempt }) {
   const L = useL();
   return (
-    <div className={cx("mx-auto flex max-w-md animate-deal items-center gap-4 rounded-2xl border bg-surface p-4", a.ok ? "border-good" : "border-bad")}>
+    <div className={cx("mx-auto max-w-md animate-deal rounded-2xl border bg-surface p-4", a.ok ? "border-good" : "border-bad")}>
+      <div className="flex items-center gap-4">
       {a.ok ? <Check size={30} className="shrink-0 text-good" aria-hidden /> : <X size={30} className="shrink-0 text-bad" aria-hidden />}
       <div className="flex-1">
         <div className="font-semibold">
@@ -234,6 +242,8 @@ function Feedback({ q, a }: { q: Question; a: Attempt }) {
         <div className="text-2xl font-semibold">{q.solution}</div>
         <div className="tnum text-sm text-muted">{formatMs(a.ms)}</div>
       </div>
+      </div>
+      <SolutionNote q={q} />
     </div>
   );
 }
@@ -273,6 +283,7 @@ function ExerciseSummary({ questions, attempts, speedScore }: { questions: Quest
           </tbody>
         </table>
       </div>
+      {questions.map((q, i) => <SolutionNote key={i} q={q} />)}
       <p className="mt-3 text-sm text-muted">{cardLabel(first.card!)} · {L("number", "número")} {first.num}</p>
     </div>
   );

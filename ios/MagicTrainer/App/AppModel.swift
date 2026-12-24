@@ -101,7 +101,7 @@ final class AppModel {
     func build(_ r: RunRequest) -> Run? {
         let queue = r.specs.map { group in
             group.compactMap { spec in
-                QuestionBuilder(stack: stack, acaanConfig: config.acaan, engine: engine, difficulty: r.difficulty ?? difficulty(spec.kind.module),
+                QuestionBuilder(stack: stack, acaanConfig: config.acaan.localized(lang), engine: engine, difficulty: r.difficulty ?? difficulty(spec.kind.module),
                                 style: r.style, diffMode: settings.mnemonica.diffMode, disabled: disabled).build(spec)
             }
         }.filter { !$0.isEmpty }

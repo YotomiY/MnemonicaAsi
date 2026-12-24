@@ -20,7 +20,7 @@ export function AcaanStatus() {
   return (
     <Notice tone="warn">
       <b>{both ? L("Stages 2 and 3 are not configured.", "Las fases 2 y 3 no están configuradas.") : !acaan.breakReady ? L("Stage 2 is not configured.", "La fase 2 no está configurada.") : L("Stage 3 is not configured.", "La fase 3 no está configurada.")}</b>{" "}
-      {L("The break and handling rules must come from the routine's own instructions, so the app does not guess them. Stage 1 works now.", "Las reglas de la break y del manejo deben salir de las instrucciones del propio juego, así que la app no las inventa. La fase 1 ya funciona.")}{" "}
+      {L("The published rules leave it out.", "Las reglas publicadas no la incluyen.")}{" "}
       {viewer.isAdmin && <Link href="/admin?tab=acaan" className="font-semibold underline">{L("Enter the rules", "Introducir las reglas")}</Link>}
     </Notice>
   );

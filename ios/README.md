@@ -18,12 +18,10 @@ With a free Apple ID the app stops opening after 7 days. Install it again over t
 old one (or let AltStore/SideStore refresh it) and your history stays. **Deleting the
 app deletes the history**: export a backup first in *Settings → Your data*.
 
-## Not included
+## Good to know
 
-The break calculation and the deck handling of Asi Wind's ACAAN. They have to come
-from the original instructions and are not guessed. Enter them in *Settings → ACAAN
-rules*; the format is the one in [docs/ACAAN_RULES.md](../docs/ACAAN_RULES.md) and rules
-exported from the website can be pasted in.
+The ACAAN rules follow the book. Change them in *Settings → ACAAN rules*
+([format](../docs/ACAAN_RULES.md)).
 
 The phone and the website don't sync. History exported as JSON from the website can
 be imported in the app.

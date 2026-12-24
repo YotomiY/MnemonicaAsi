@@ -135,7 +135,8 @@ struct ChoicePad: View {
                 let short = options.allSatisfy { $0.label.count < 4 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: short ? 2 : 1), spacing: 8) {
                     ForEach(options) { o in
-                        Key(height: 56) { submit(o.id) } label: { Text(o.label).multilineTextAlignment(.center).padding(.horizontal, 12).padding(.vertical, 6) }
+                        Key(height: 56) { submit(o.id) } label: { Text(o.label).multilineTextAlignment(.center).font(short ? .title3.weight(.semibold) : .headline).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.vertical, 6) }
+                            .accessibilityIdentifier("option-\(o.id)")
                     }
                 }
             default: EmptyView()

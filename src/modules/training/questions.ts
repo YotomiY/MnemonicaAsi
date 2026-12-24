@@ -178,7 +178,7 @@ export function buildQuestion(spec: QuestionSpec, ctx: QuestionContext): Questio
       ...base, card, num, pos, stage: 2,
       prompt: q ? [q, q] : ["Where must the break be obtained?", "¿Dónde hay que obtener la break?"],
       display: display(2), input: { type: "number", min: 0, max: 52 },
-      accepted: solved.breaks.map(String), solution: solved.breaks.join(" / "),
+      accepted: solved.breaks.map(String), solution: solved.breaks.join(" / "), note: solved.note,
     };
   }
   if (!ctx.acaan.handlingReady || !solved.handling) return null;

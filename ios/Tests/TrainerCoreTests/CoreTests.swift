@@ -58,12 +58,32 @@ final class CoreTests: XCTestCase {
         c.handlingRules = [.init(when: "brk > 26", accept: ["a"]), .init(when: "", accept: ["b"])]
         return c
     }
-    func testAcaanShipsWithoutAMethod() {
+    func testAcaanStagesNeedRules() {
         let e = AcaanEngine(AcaanConfig())
         XCTAssertFalse(e.breakReady || e.handlingReady)
-        XCTAssertEqual(e.solve(stack, card: "4C", number: 10), .init())
         XCTAssertNil(builder().build(.init(kind: .breakPoint, card: "AS", num: 5)))
         XCTAssertNil(builder().build(.init(kind: .handling, card: "AS", num: 5)))
+    }
+    /// Shifts a real deck for every card and number. The slide card, 9D, ends up at the bottom.
+    func testBookRulesPutTheCardAtItsNumber() {
+        let book = AcaanConfig.book, e = AcaanEngine(book), d = stack.cards
+        XCTAssertTrue(Coverage.check(book, stack).isValid)
+        for card in d {
+            for num in 1...52 {
+                let b = e.solve(stack, card: card, number: num).breaks!.map { Int($0) }
+                XCTAssertEqual(Array(d[b.last!...] + d[..<b.last!])[num - 1], card)
+                if b.count == 2 { XCTAssertEqual(Array(d[b[0]..<51] + d[..<b[0]] + d[51...])[num - 1], card) }
+            }
+        }
+        let cases: [(String, Int, [Double], [String])] = [
+            ("5D", 17, [8], ["right"]), ("5D", 37, [40], ["left"]), ("7D", 41, [13, 14], ["right"]), ("9C", 11, [33], ["left"]),
+            ("5D", 25, [0], ["none"]), ("4C", 27, [25, 26], ["right", "left"]), ("2C", 1, [26], ["right", "left"]), ("7D", 52, [3], ["right"])]
+        for (card, num, b, h) in cases {
+            let s = e.solve(stack, card: card, number: num)
+            XCTAssertEqual(s.breaks, b, "\(card) \(num)")
+            XCTAssertEqual(s.handling, h, "\(card) \(num)")
+        }
+        XCTAssertTrue(book.localized(.es).handlingOptions[0].label.hasPrefix("Caja"))
     }
     func testAcaanRules() {
         let e = AcaanEngine(fake)
