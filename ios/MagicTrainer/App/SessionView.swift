@@ -28,6 +28,7 @@ struct SessionFlowView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
     private func finish() {
+        guard report == nil else { return }
         guard let s = runner.result else { app.flow = nil; return }
         app.add(s)
         if app.settings.sound { Sound.play(.done) }

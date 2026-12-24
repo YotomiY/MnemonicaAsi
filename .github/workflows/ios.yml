@@ -11,9 +11,10 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  ipa:
+  mac:
+    # One job, because Macs are scarce and each job waits for its own.
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Logic tests
@@ -34,11 +35,6 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: CardMagic, path: ios/CardMagic.ipa }
 
-  simulator:
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
       - name: Play through the app
         working-directory: ios
         run: |
@@ -69,7 +65,7 @@ jobs:
 
   release:
     if: github.ref == 'refs/heads/main'
-    needs: [ipa, simulator]
+    needs: mac
     runs-on: ubuntu-latest
     permissions:
       contents: write
