@@ -2,7 +2,7 @@ import Observation
 import PDFKit
 import SwiftUI
 
-enum Route: Hashable {
+enum Place: Hashable {
     case item(String)
     case read(String, page: Int? = nil, label: String? = nil, sheet: Int? = nil)
     var id: String { switch self { case .item(let i), .read(let i, _, _, _): i } }
@@ -16,7 +16,7 @@ final class LibraryModel {
     private(set) var lib: Library
     /// Books whose PDF is here.
     private(set) var files: Set<String> = []
-    var path: [Route] = []
+    var path: [Place] = []
     var kind = RepertoireItem.Kind.book
     /// PDFs waiting to be reviewed.
     var incoming: Incoming?
@@ -92,14 +92,17 @@ final class LibraryModel {
 
     // MARK: Links
 
-    static func url(_ r: Route) -> URL {
+    static func url(_ r: Place) -> URL {
         var c = URLComponents()
         c.scheme = "cardmagic"
         switch r {
-        case .item(let id): c.host = "item"; c.queryItems = [.init(name: "id", value: id)]
+        case .item(let id): c.host = "item"; c.queryItems = [URLQueryItem(name: "id", value: id)]
         case .read(let id, let page, let label, _):
             c.host = "read"
-            c.queryItems = [.init(name: "id", value: id)] + (page.map { [.init(name: "page", value: String($0))] } ?? []) + (label.map { [.init(name: "label", value: $0)] } ?? [])
+            var q = [URLQueryItem(name: "id", value: id)]
+            if let page { q.append(URLQueryItem(name: "page", value: String(page))) }
+            if let label { q.append(URLQueryItem(name: "label", value: label)) }
+            c.queryItems = q
         }
         return c.url!
     }

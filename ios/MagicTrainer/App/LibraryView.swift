@@ -32,7 +32,7 @@ struct LibraryView: View {
                     if !doubled.isEmpty && !searching {
                         Panel {
                             Text(app.t("These books share a code, so references to it are ambiguous. Open one and change its code.", "Estos libros comparten código, así que las referencias son ambiguas. Abre uno y cambia su código.")).foregroundStyle(Color.warn)
-                            ForEach(doubled) { b in NavigationLink(value: Route.item(b.id)) { Text("\(b.name) (\(b.code!))").underline() } }
+                            ForEach(doubled) { b in NavigationLink(value: Place.item(b.id)) { Text("\(b.name) (\(b.code!))").underline() } }
                         }
                     }
                     list
@@ -43,7 +43,7 @@ struct LibraryView: View {
             .navigationTitle(app.t("Library", "Biblioteca"))
             .searchable(text: $query, prompt: app.t("Tricks, authors, words in your notes", "Juegos, autores, palabras de tus notas"))
             .toolbar { tools }
-            .navigationDestination(for: Route.self) { r in
+            .navigationDestination(for: Place.self) { r in
                 switch r {
                 case .item(let id): ItemView(id: id)
                 case .read(let id, let page, let label, let sheet): ReaderView(id: id, page: page, label: label, sheet: sheet)
@@ -98,7 +98,7 @@ struct LibraryView: View {
         } else if kind == .book && !searching {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 14, alignment: .top)], spacing: 20) {
                 ForEach(shown) { b in
-                    NavigationLink(value: Route.item(b.id)) {
+                    NavigationLink(value: Place.item(b.id)) {
                         VStack(alignment: .leading, spacing: 3) {
                             BookCover(book: b)
                             Text(b.name).font(.subheadline.weight(.semibold)).lineLimit(2).padding(.top, 5)
@@ -209,7 +209,7 @@ struct ItemRow: View {
         let lib = app.library.lib, minutes = lib.minutes(item), works = item.kind == .author ? lib.uses[item.id]?.count ?? 0 : 0
         let facts = [showKind ? app.t(LibraryText.one(item.kind)) : nil, minutes > 0 ? "\(minutes) min" : nil, item.level.map { app.t(LibraryText.level($0)) },
                      works > 0 ? works == 1 ? app.t("1 entry", "1 entrada") : app.t("\(works) entries", "\(works) entradas") : nil].compactMap { $0 }
-        NavigationLink(value: Route.item(item.id)) {
+        NavigationLink(value: Place.item(item.id)) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(item.name).font(.headline)

@@ -34,7 +34,7 @@ struct ItemView: View {
                 if let c = item.contents, !c.isEmpty {
                     Panel(title: app.t("Contents", "Índice")) {
                         ForEach(Array(c.enumerated()), id: \.offset) { _, c in
-                            NavigationLink(value: Route.read(id, sheet: c.sheet)) { Text(c.title).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }.buttonStyle(.plain)
+                            NavigationLink(value: Place.read(id, sheet: c.sheet)) { Text(c.title).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -42,11 +42,11 @@ struct ItemView: View {
                     Panel(title: app.t("Referenced in", "Aparece en")) {
                         ForEach(Array(mentions.enumerated()), id: \.offset) { _, m in
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                NavigationLink(value: Route.read(id, page: m.ref.page, label: m.ref.label)) {
+                                NavigationLink(value: Place.read(id, page: m.ref.page, label: m.ref.label)) {
                                     let at = app.refText(m.ref, short: true)
                                     Text(at.isEmpty ? app.t("whole book", "todo el libro") : at).underline(color: .muted).foregroundStyle(Color.muted).monospacedDigit()
                                 }.frame(width: 112, alignment: .leading)
-                                NavigationLink(value: Route.item(m.item.id)) { Text(m.item.name).fontWeight(.medium).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
+                                NavigationLink(value: Place.item(m.item.id)) { Text(m.item.name).fontWeight(.medium).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
                             }
                             .buttonStyle(.plain)
                         }
@@ -153,7 +153,7 @@ struct ItemView: View {
             if steps.isEmpty { Text(app.t("Edit the routine to add its tricks.", "Edita la rutina para añadir sus juegos.")).foregroundStyle(Color.muted) }
             ForEach(Array(steps.enumerated()), id: \.offset) { n, s in
                 let trick = app.library.lib.byId[s.trick]
-                NavigationLink(value: Route.item(s.trick)) {
+                NavigationLink(value: Place.item(s.trick)) {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         VStack(spacing: 0) {
                             Text(trick?.minutes.map(String.init) ?? "–").font(.system(.title2, design: .serif, weight: .semibold))
@@ -193,7 +193,7 @@ struct BookNotes: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
                         if pages == nil, let p = m.page {
-                            NavigationLink(value: Route.read(book.id, page: p)) { Text(app.t("Page \(p)", "Página \(p)")).font(.subheadline).underline(color: .muted).foregroundStyle(Color.muted) }.buttonStyle(.plain)
+                            NavigationLink(value: Place.read(book.id, page: p)) { Text(app.t("Page \(p)", "Página \(p)")).font(.subheadline).underline(color: .muted).foregroundStyle(Color.muted) }.buttonStyle(.plain)
                         }
                         RichText(m.text, own: book.id)
                     }
