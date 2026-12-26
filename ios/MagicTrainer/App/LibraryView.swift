@@ -8,14 +8,14 @@ struct LibraryView: View {
     @State private var tag = ""
     @State private var level = 0
     @State private var status = ""
-    @State private var adding: LibraryItem?
+    @State private var adding: RepertoireItem?
     @Namespace private var glass
 
     private var lib: Library { app.library.lib }
-    private var kind: LibraryItem.Kind { app.library.kind }
+    private var kind: RepertoireItem.Kind { app.library.kind }
     private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var tags: [String] { Set(lib.items.filter { $0.kind == kind }.flatMap { $0.tags ?? [] }).sorted() }
-    private var shown: [LibraryItem] {
+    private var shown: [RepertoireItem] {
         if searching { return lib.search(query) }
         return lib.search("", kind).filter { i in
             (tag.isEmpty || i.tags?.contains(tag) == true) && (level == 0 || i.level.map { $0 <= level } == true) && (status.isEmpty || i.status == status)
@@ -65,7 +65,7 @@ struct LibraryView: View {
         ScrollView(.horizontal) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    ForEach(LibraryItem.Kind.allCases, id: \.self) { k in
+                    ForEach(RepertoireItem.Kind.allCases, id: \.self) { k in
                         let on = k == kind
                         Button { withAnimation(.snappy) { app.library.kind = k } } label: {
                             Text("\(app.t(LibraryText.many(k))) \(lib.items.count { $0.kind == k })").font(.subheadline.weight(.semibold)).monospacedDigit()
@@ -162,8 +162,8 @@ struct LibraryView: View {
             Menu {
                 Button { app.library.pick() } label: { Label(app.t("Import PDF books", "Importar libros PDF"), systemImage: "square.and.arrow.down") }
                 Divider()
-                ForEach(LibraryItem.Kind.allCases, id: \.self) { k in
-                    Button { adding = LibraryItem(kind: k) } label: { Label(app.t(LibraryText.add(k)), systemImage: LibraryText.icon(k)) }
+                ForEach(RepertoireItem.Kind.allCases, id: \.self) { k in
+                    Button { adding = RepertoireItem(kind: k) } label: { Label(app.t(LibraryText.add(k)), systemImage: LibraryText.icon(k)) }
                 }
             } label: { Label(app.t("Add", "Añadir"), systemImage: "plus") }
             .accessibilityIdentifier("library-add")
@@ -191,7 +191,7 @@ extension AppModel {
 }
 
 struct SharedLibrary: Transferable {
-    let items: [LibraryItem]
+    let items: [RepertoireItem]
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .json) {
             let url = FileManager.default.temporaryDirectory.appending(path: "card-magic-library.json")
@@ -202,7 +202,7 @@ struct SharedLibrary: Transferable {
 }
 
 struct ItemRow: View {
-    let item: LibraryItem
+    let item: RepertoireItem
     var showKind = false
     @Environment(AppModel.self) private var app
     var body: some View {
@@ -225,7 +225,7 @@ struct ItemRow: View {
 }
 
 struct BookCover: View {
-    let book: LibraryItem
+    let book: RepertoireItem
     @State private var image: UIImage?
     var body: some View {
         Color.panel

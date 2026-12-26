@@ -19,7 +19,7 @@ struct ImportView: View {
         var target: String?
         var name = "", authors = "", code = ""
     }
-    private var books: [LibraryItem] { Library.sorted(app.library.lib.items.filter { $0.kind == .book }) }
+    private var books: [RepertoireItem] { Library.sorted(app.library.lib.items.filter { $0.kind == .book }) }
 
     var body: some View {
         NavigationStack {
@@ -55,7 +55,7 @@ struct ImportView: View {
 
     @ViewBuilder private func fields(_ r: Binding<Row>, _ info: Pages.FileInfo) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            BookCover(book: LibraryItem(kind: .book, name: r.wrappedValue.name, cover: info.cover)).frame(width: 64)
+            BookCover(book: RepertoireItem(kind: .book, name: r.wrappedValue.name, cover: info.cover)).frame(width: 64)
             VStack(alignment: .leading, spacing: 10) {
                 if !books.isEmpty {
                     Picker(app.t("This file is", "Este archivo es"), selection: r.target) {
@@ -77,7 +77,7 @@ struct ImportView: View {
         }
     }
     private func numbers(_ r: Row, _ info: Pages.FileInfo) -> String {
-        let book = r.target.flatMap { app.library.lib.byId[$0] } ?? LibraryItem(kind: .book)
+        let book = r.target.flatMap { app.library.lib.byId[$0] } ?? RepertoireItem(kind: .book)
         return app.t("\(info.pages) PDF pages", "\(info.pages) páginas en el PDF") + (info.contents.isEmpty ? "" : app.t(", \(info.contents.count) chapters", ", \(info.contents.count) capítulos")) + ". "
             + (Pages.apply(info, to: book).offset != nil ? app.t("Page numbers recognised, so references will open the right page.", "Numeración reconocida: las referencias abrirán la página correcta.")
                : app.t("No page numbers found. Set them once while reading: open any page and type its printed number.", "No se encontró la numeración. Indícala una vez al leer: abre una página y escribe su número impreso."))
@@ -126,14 +126,14 @@ struct ImportView: View {
             // One by one, so a full disk costs the last book and not all of them.
             for n in rows.indices {
                 guard let info = rows[n].info, let staged = rows[n].staged else { continue }
-                var fresh: [LibraryItem] = []
-                var book: LibraryItem
+                var fresh: [RepertoireItem] = []
+                var book: RepertoireItem
                 if let known = rows[n].target.flatMap({ app.library.lib.byId[$0] }) { book = known }
                 else {
-                    book = LibraryItem(kind: .book, name: rows[n].name.trimmingCharacters(in: .whitespacesAndNewlines), code: rows[n].code)
+                    book = RepertoireItem(kind: .book, name: rows[n].name.trimmingCharacters(in: .whitespacesAndNewlines), code: rows[n].code)
                     let ids = Pages.names(rows[n].authors).map { name -> String in
                         if let id = authors[Rich.fold(name)] { return id }
-                        let a = LibraryItem(kind: .author, name: name)
+                        let a = RepertoireItem(kind: .author, name: name)
                         fresh.append(a); authors[Rich.fold(name)] = a.id
                         return a.id
                     }

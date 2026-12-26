@@ -17,7 +17,7 @@ final class LibraryModel {
     /// Books whose PDF is here.
     private(set) var files: Set<String> = []
     var path: [Route] = []
-    var kind = LibraryItem.Kind.book
+    var kind = RepertoireItem.Kind.book
     /// PDFs waiting to be reviewed.
     var incoming: Incoming?
     var picking = false
@@ -31,7 +31,7 @@ final class LibraryModel {
         file = folder.appending(path: "library.json")
         books = folder.appending(path: "Books")
         try? FileManager.default.createDirectory(at: books, withIntermediateDirectories: true)
-        var items: [LibraryItem] = []
+        var items: [RepertoireItem] = []
         if let data = try? Data(contentsOf: file) {
             if let saved = try? LibraryFile.read(data) { items = saved }
             else { try? FileManager.default.moveItem(at: file, to: folder.appending(path: "library-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")) }
@@ -48,24 +48,24 @@ final class LibraryModel {
     // MARK: Changes. Each one throws when it could not be stored, and then nothing changes.
 
     /// Stamps and stores.
-    func save(_ items: LibraryItem...) throws {
-        let now = LibraryItem.stamp()
+    func save(_ items: RepertoireItem...) throws {
+        let now = RepertoireItem.stamp()
         try put(items.map { var i = $0; i.updatedAt = now; return i })
     }
     /// Stores items as they are, for imports.
-    func put(_ items: [LibraryItem]) throws {
+    func put(_ items: [RepertoireItem]) throws {
         guard !items.isEmpty else { return }
         var all = lib.items
         var at = Dictionary(all.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         for i in items { if let n = at[i.id] { all[n] = i } else { at[i.id] = all.count; all.append(i) } }
         try write(all)
     }
-    func remove(_ item: LibraryItem) throws {
+    func remove(_ item: RepertoireItem) throws {
         try write(lib.items.filter { $0.id != item.id })
         if files.contains(item.id) { try? FileManager.default.removeItem(at: pdf(item.id)); files.remove(item.id) }
         path.removeAll { $0.id == item.id }
     }
-    private func write(_ all: [LibraryItem]) throws {
+    private func write(_ all: [RepertoireItem]) throws {
         try LibraryFile.write(all).write(to: file, options: .atomic)
         lib = Library(all)
     }
@@ -147,7 +147,7 @@ enum PDFFile {
             }
         }
         let per = wide > samples.count / 2 ? 2 : 1
-        var contents: [LibraryItem.Chapter] = []
+        var contents: [RepertoireItem.Chapter] = []
         if let root = pdf.outlineRoot {
             for i in 0..<min(root.numberOfChildren, 200) {
                 guard let o = root.child(at: i), let title = o.label?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
@@ -192,7 +192,7 @@ enum PDFFile {
 
 /// The words for each kind and field, as on the website.
 enum LibraryText {
-    typealias Kind = LibraryItem.Kind
+    typealias Kind = RepertoireItem.Kind
     static func one(_ k: Kind) -> Phrase {
         switch k {
         case .book: Phrase("Book", "Libro"); case .routine: Phrase("Routine", "Rutina"); case .trick: Phrase("Trick", "Juego")
@@ -235,7 +235,7 @@ enum LibraryText {
 }
 extension AppModel {
     /// "Card College 1, page 51"; `short` leaves out the book.
-    func refText(_ r: LibraryItem.Ref, short: Bool = false) -> String {
+    func refText(_ r: RepertoireItem.Ref, short: Bool = false) -> String {
         var at = ""
         if let l = r.label { at = l.replacingOccurrences(of: #"^ch\. ?"#, with: t("chapter ", "capítulo "), options: .regularExpression) }
         else if let p = r.page { at = r.to.map { t("pages", "páginas") + " \(p)–\($0)" } ?? t("page", "página") + " \(p)" }
@@ -273,16 +273,16 @@ extension AppModel {
 #if DEBUG
 /// An invented book, trick and routine for the UI tests.
 extension Sample {
-    static let library: [LibraryItem] = {
-        var book = LibraryItem(id: "sample-book", kind: .book, name: "Sample Book of Cards"); book.code = "SB"; book.authors = ["sample-author"]
-        let author = LibraryItem(id: "sample-author", kind: .author, name: "Alex Sample")
-        var move = LibraryItem(id: "sample-move", kind: .move, name: "Break"); move["effect"] = "A small gap held with a finger."; move.refs = [.init(book: "sample-book", page: 7)]
-        var one = LibraryItem(id: "sample-one", kind: .trick, name: "Sample Opener"); one.minutes = 3; one.level = 1; one.refs = [.init(book: "sample-book", page: 12)]
+    static let library: [RepertoireItem] = {
+        var book = RepertoireItem(id: "sample-book", kind: .book, name: "Sample Book of Cards"); book.code = "SB"; book.authors = ["sample-author"]
+        let author = RepertoireItem(id: "sample-author", kind: .author, name: "Alex Sample")
+        var move = RepertoireItem(id: "sample-move", kind: .move, name: "Break"); move["effect"] = "A small gap held with a finger."; move.refs = [.init(book: "sample-book", page: 7)]
+        var one = RepertoireItem(id: "sample-one", kind: .trick, name: "Sample Opener"); one.minutes = 3; one.level = 1; one.refs = [.init(book: "sample-book", page: 12)]
         one["effect"] = "A chosen card comes to the top."
         one["method"] = "1. Hold a break above the card (SB 7).\n2. Cut at the break. **Look at them**, not at the deck.\n3. Turn over the top card."
         one["notes"] = "| They say | You do |\n| --- | --- |\n| Again | Repeat with SB 20 to 22 |\n| Shuffle | Stop here |"
-        var two = LibraryItem(id: "sample-two", kind: .trick, name: "Sample Closer"); two.minutes = 5; two.level = 2; two["effect"] = "The whole deck is in order."
-        var show = LibraryItem(id: "sample-show", kind: .routine, name: "Sample Evening"); show.level = 2; show.tags = ["Friends"]
+        var two = RepertoireItem(id: "sample-two", kind: .trick, name: "Sample Closer"); two.minutes = 5; two.level = 2; two["effect"] = "The whole deck is in order."
+        var show = RepertoireItem(id: "sample-show", kind: .routine, name: "Sample Evening"); show.level = 2; show.tags = ["Friends"]
         show["story"] = "One card gets lost and brings everyone home."; show["open"] = "“Shall we start?”"
         show.steps = [.init(trick: "sample-one", link: "“That was one card. Now all of them.”"), .init(trick: "sample-two")]
         return [book, author, move, one, two, show]

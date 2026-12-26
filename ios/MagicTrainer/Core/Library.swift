@@ -2,7 +2,7 @@ import Foundation
 
 /// The repertoire: books, routines, tricks, moves, authors and notes.
 /// Same JSON as the web app (src/modules/library/model.ts).
-struct LibraryItem: Codable, Identifiable, Hashable {
+struct RepertoireItem: Codable, Identifiable, Hashable {
     enum Kind: String, Codable, CaseIterable { case book, routine, trick, move, author, note }
     /// A place in a book. `page` is the number printed on the page; `label` names a chapter instead.
     struct Ref: Codable, Hashable { var book: String; var page: Int?; var to: Int?; var label: String? }
@@ -15,7 +15,7 @@ struct LibraryItem: Codable, Identifiable, Hashable {
     var kind: Kind
     var name = ""
     /// ISO time with milliseconds. When two copies meet, the newer one stays.
-    var updatedAt = LibraryItem.stamp()
+    var updatedAt = RepertoireItem.stamp()
     /// Long texts by section, see `sections`.
     var text: [String: String]?
     var authors: [String]?
@@ -73,10 +73,10 @@ enum LibraryFile {
     private struct File: Codable { var format: String; var version: Int; var items: [Lossy] }
     /// One damaged entry must not cost the rest.
     private struct Lossy: Codable {
-        let item: LibraryItem?
-        init(_ i: LibraryItem) { item = i }
+        let item: RepertoireItem?
+        init(_ i: RepertoireItem) { item = i }
         init(from d: Decoder) throws {
-            let i = try? LibraryItem(from: d)
+            let i = try? RepertoireItem(from: d)
             item = i.flatMap { $0.id.isEmpty || $0.name.isEmpty ? nil : $0 }
         }
         func encode(to e: Encoder) throws { try item?.encode(to: e) }
@@ -84,16 +84,16 @@ enum LibraryFile {
     enum Failure: Error { case notALibrary }
     private static let format = "card-magic-library"
 
-    static func write(_ items: [LibraryItem]) throws -> Data {
+    static func write(_ items: [RepertoireItem]) throws -> Data {
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
         return try e.encode(File(format: format, version: 1, items: items.map(Lossy.init)))
     }
-    static func read(_ data: Data) throws -> [LibraryItem] {
+    static func read(_ data: Data) throws -> [RepertoireItem] {
         guard let f = try? JSONDecoder().decode(File.self, from: data), f.format == format else { throw Failure.notALibrary }
         return f.items.compactMap(\.item)
     }
     /// What an import has to write: new items, and newer copies of known ones.
-    static func news(_ incoming: [LibraryItem], in current: [LibraryItem]) -> [LibraryItem] {
+    static func news(_ incoming: [RepertoireItem], in current: [RepertoireItem]) -> [RepertoireItem] {
         let known = Dictionary(current.map { ($0.id, $0.updatedAt) }, uniquingKeysWith: { a, _ in a })
         return incoming.filter { i in known[i.id].map { i.updatedAt > $0 } ?? true }
     }

@@ -3,7 +3,7 @@ import Foundation
 /// Printed page numbers, PDF sheets, and which book a file is. Same rules as src/modules/library/pages.ts.
 enum Pages {
     /// The sheet that shows a reference. nil when the book's page numbers aren't set yet.
-    static func sheet(_ book: LibraryItem, page: Int?, label: String? = nil) -> Int? {
+    static func sheet(_ book: RepertoireItem, page: Int?, label: String? = nil) -> Int? {
         if let page {
             guard let offset = book.offset else { return nil }
             return min(book.pages ?? .max, max(1, page / (book.perSheet ?? 1) + offset))
@@ -19,7 +19,7 @@ enum Pages {
             .replacingOccurrences(of: "[^a-z0-9]+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
     }
     /// Printed numbers on a sheet; empty before page 1 or when unknown.
-    static func printed(_ book: LibraryItem, sheet: Int) -> [Int] {
+    static func printed(_ book: RepertoireItem, sheet: Int) -> [Int] {
         guard let offset = book.offset else { return [] }
         let per = book.perSheet ?? 1, first = (sheet - offset) * per
         return (per == 2 ? [first, first + 1] : [first]).filter { $0 >= 1 }
@@ -62,10 +62,10 @@ enum Pages {
     }
 
     /// What a PDF says about itself.
-    struct FileInfo { var title = ""; var author: String?; var pages: Int; var perSheet = 1; var offset: Int?; var contents: [LibraryItem.Chapter] = []; var cover: String? }
+    struct FileInfo { var title = ""; var author: String?; var pages: Int; var perSheet = 1; var offset: Int?; var contents: [RepertoireItem.Chapter] = []; var cover: String? }
     /// A book after its PDF is chosen. Page numbers found in the file win; known ones stay
     /// when the file has the expected length, and are forgotten when it is another edition.
-    static func apply(_ info: FileInfo, to book: LibraryItem) -> LibraryItem {
+    static func apply(_ info: FileInfo, to book: RepertoireItem) -> RepertoireItem {
         var b = book
         let same = book.pages == nil || book.pages == info.pages
         if info.offset != nil || !same || book.offset == nil { b.offset = info.offset; b.perSheet = info.perSheet == 2 ? 2 : nil }
@@ -95,7 +95,7 @@ enum Pages {
     }
     /// The book a PDF belongs to: every word of its title is in the file name or the PDF's own title.
     /// Otherwise the only book without a file that has exactly as many sheets.
-    static func match(file: String, title: String?, pages: Int, _ books: [LibraryItem], taken: (String) -> Bool) -> LibraryItem? {
+    static func match(file: String, title: String?, pages: Int, _ books: [RepertoireItem], taken: (String) -> Bool) -> RepertoireItem? {
         let sources = [Set(words(Self.title(file: file))), Set(words(title ?? ""))]
         let hits = books.filter { b in let w = words(b.name); return !w.isEmpty && sources.contains { $0.isSuperset(of: w) } }.sorted { words($0.name).count > words($1.name).count }
         if let a = hits.first, words(a.name).count > (hits.dropFirst().first.map { words($0.name).count } ?? 0) { return a }

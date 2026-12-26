@@ -3,8 +3,8 @@ import XCTest
 
 /// The same cases as tests/library.test.ts, so both apps read a library the same way.
 final class LibraryTests: XCTestCase {
-    private func item(_ id: String, _ kind: LibraryItem.Kind, _ name: String, _ set: (inout LibraryItem) -> Void = { _ in }) -> LibraryItem {
-        var i = LibraryItem(id: id, kind: kind, name: name); set(&i); return i
+    private func item(_ id: String, _ kind: RepertoireItem.Kind, _ name: String, _ set: (inout RepertoireItem) -> Void = { _ in }) -> RepertoireItem {
+        var i = RepertoireItem(id: id, kind: kind, name: name); set(&i); return i
     }
     private lazy var items = [
         item("b1", .book, "Card Lessons 1") { $0.code = "CL1"; $0.offset = 15; $0.pages = 267; $0.authors = ["a1"] },
@@ -80,6 +80,6 @@ final class LibraryTests: XCTestCase {
         var a = item("x", .trick, "Old"), b = a
         a.updatedAt = "2026-01-01T00:00:00.000Z"; b.updatedAt = "2026-02-01T00:00:00.000Z"
         XCTAssertEqual([LibraryFile.news([b], in: [a]), LibraryFile.news([a], in: [b]), LibraryFile.news([a], in: [a]), LibraryFile.news([a], in: [])], [[b], [], [], [a]])
-        XCTAssertNotNil(LibraryItem.stamp().wholeMatch(of: #/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/#))
+        XCTAssertNotNil(RepertoireItem.stamp().wholeMatch(of: #/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/#))
     }
 }

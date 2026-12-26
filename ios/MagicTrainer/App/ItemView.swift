@@ -16,7 +16,7 @@ struct ItemView: View {
         }
     }
 
-    private func page(_ item: LibraryItem) -> some View {
+    private func page(_ item: RepertoireItem) -> some View {
         let lib = app.library.lib, uses = lib.uses[id] ?? [], mentions = lib.mentions[id] ?? []
         let frames = Frames.make(item, app)
         let first = item.sections.filter { $0 != "ending" && $0 != "notes" && !item[$0].isEmpty }
@@ -88,11 +88,11 @@ struct ItemView: View {
         }
     }
 
-    private func section(_ item: LibraryItem, _ k: String) -> some View {
+    private func section(_ item: RepertoireItem, _ k: String) -> some View {
         Panel(title: app.t(LibraryText.section(k))) { RichText(item[k], own: id) }
     }
 
-    @ViewBuilder private func header(_ item: LibraryItem, playable: Bool) -> some View {
+    @ViewBuilder private func header(_ item: RepertoireItem, playable: Bool) -> some View {
         let minutes = app.library.lib.minutes(item)
         let facts = [app.t(LibraryText.one(item.kind)), minutes > 0 ? "\(minutes) min" : nil, item.level.map { app.t(LibraryText.level($0)) },
                      item.deck.map { app.t("Deck: ", "Baraja: ") + $0 }, item.code.map { app.t("Code: ", "Código: ") + $0 }, item.publisher, item.year,
@@ -147,7 +147,7 @@ struct ItemView: View {
         return out
     }
 
-    private func steps(_ item: LibraryItem) -> some View {
+    private func steps(_ item: RepertoireItem) -> some View {
         Panel(title: app.t("The tricks", "Los juegos")) {
             let steps = item.steps ?? []
             if steps.isEmpty { Text(app.t("Edit the routine to add its tricks.", "Edita la rutina para añadir sus juegos.")).foregroundStyle(Color.muted) }
@@ -179,7 +179,7 @@ struct ItemView: View {
 
 /// Notes on a book. In the reader, `pages` limits them to the open page and new ones land there.
 struct BookNotes: View {
-    let book: LibraryItem
+    let book: RepertoireItem
     var pages: [Int]?
     @Environment(AppModel.self) private var app
     @State private var text = ""
@@ -216,10 +216,10 @@ struct BookNotes: View {
         }
     }
     private func add() {
-        let note = LibraryItem.BookNote(page: pages.map { $0.first } ?? page, text: text.trimmingCharacters(in: .whitespacesAndNewlines))
+        let note = RepertoireItem.BookNote(page: pages.map { $0.first } ?? page, text: text.trimmingCharacters(in: .whitespacesAndNewlines))
         if change({ $0.append(note) }) { text = ""; page = nil }
     }
-    @discardableResult private func change(_ edit: (inout [LibraryItem.BookNote]) -> Void) -> Bool {
+    @discardableResult private func change(_ edit: (inout [RepertoireItem.BookNote]) -> Void) -> Bool {
         app.attempt {
             guard var b = app.library.lib.byId[book.id] else { return }
             var m = b.marks ?? []
@@ -240,7 +240,7 @@ func digits(_ v: Binding<Int?>) -> Binding<String> {
 struct Frames {
     struct Frame { var caption: String; var title: String?; var blocks: [Rich.Block]; var then: String?; var plan: String? }
 
-    @MainActor static func make(_ item: LibraryItem, _ app: AppModel) -> [Frame] {
+    @MainActor static func make(_ item: RepertoireItem, _ app: AppModel) -> [Frame] {
         if item.kind != .routine {
             return Rich.slides(item["method"]).map { s in
                 Frame(caption: [s.part, s.step.map { app.t("Step \($0) of \(s.of!)", "Paso \($0) de \(s.of!)") }].compactMap { $0 }.joined(separator: ". "), blocks: [s.block])

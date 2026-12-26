@@ -67,7 +67,7 @@ enum Rich {
     struct Token: Hashable {
         enum Target: Hashable {
             /// `short`: the second page of "CC1 224 and 217", shown as the number alone.
-            case none, ref(LibraryItem.Ref, short: Bool), item(String), url(URL)
+            case none, ref(RepertoireItem.Ref, short: Bool), item(String), url(URL)
         }
         var text: String
         var target = Target.none
@@ -77,17 +77,17 @@ enum Rich {
 
 /// Everything in the library, with the links between entries worked out.
 struct Library {
-    struct Mention: Hashable { let item: LibraryItem, ref: LibraryItem.Ref }
-    let items: [LibraryItem]
-    let byId: [String: LibraryItem]
+    struct Mention: Hashable { let item: RepertoireItem, ref: RepertoireItem.Ref }
+    let items: [RepertoireItem]
+    let byId: [String: RepertoireItem]
     /// Everything that points at a book, by printed page.
     private(set) var mentions: [String: [Mention]] = [:]
     /// Everything else that uses an item: routines of a trick, works of an author, tricks with a move.
-    private(set) var uses: [String: [LibraryItem]] = [:]
+    private(set) var uses: [String: [RepertoireItem]] = [:]
     private let byName: [String: String], codes: [String: String], moves: [String: String]
     private let link: NSRegularExpression, term: NSRegularExpression?
 
-    init(_ items: [LibraryItem]) {
+    init(_ items: [RepertoireItem]) {
         self.items = items
         byId = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
         byName = Dictionary(items.map { (Rich.fold($0.name), $0.id) }, uniquingKeysWith: { _, b in b })
@@ -163,10 +163,10 @@ struct Library {
     private static let italics = try! NSRegularExpression(pattern: #"(?<![\p{L}\d_])_([^_\n]+)_(?![\p{L}\d_])"#)
 
     /// Every word has to appear somewhere. Matches in the name come first.
-    func search(_ query: String, _ kind: LibraryItem.Kind? = nil) -> [LibraryItem] {
+    func search(_ query: String, _ kind: RepertoireItem.Kind? = nil) -> [RepertoireItem] {
         let words = Rich.fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
         func names(_ ids: [String]?) -> [String] { (ids ?? []).compactMap { byId[$0]?.name } }
-        var named: [LibraryItem] = [], other: [LibraryItem] = []
+        var named: [RepertoireItem] = [], other: [RepertoireItem] = []
         for i in items where kind == nil || i.kind == kind {
             let name = Rich.fold("\(i.name) \(i.code ?? "")")
             if words.allSatisfy({ name.contains($0) }) { named.append(i); continue }
@@ -182,8 +182,8 @@ struct Library {
         }
         return Self.sorted(named) + Self.sorted(other)
     }
-    static func sorted(_ l: [LibraryItem]) -> [LibraryItem] {
+    static func sorted(_ l: [RepertoireItem]) -> [RepertoireItem] {
         l.sorted { $0.name.compare($1.name, options: [.caseInsensitive, .diacriticInsensitive, .numeric]) == .orderedAscending }
     }
-    func minutes(_ i: LibraryItem) -> Int { i.minutes ?? (i.steps ?? []).reduce(0) { $0 + (byId[$1.trick]?.minutes ?? 0) } }
+    func minutes(_ i: RepertoireItem) -> Int { i.minutes ?? (i.steps ?? []).reduce(0) { $0 + (byId[$1.trick]?.minutes ?? 0) } }
 }

@@ -13,7 +13,7 @@ struct ReaderView: View {
     @State private var jumping = false
     @State private var number: Int?
 
-    private var ref: LibraryItem.Ref { .init(book: id, page: page, label: label) }
+    private var ref: RepertoireItem.Ref { .init(book: id, page: page, label: label) }
 
     var body: some View {
         let book = app.library.lib.byId[id], here = app.library.files.contains(id)
@@ -47,7 +47,7 @@ struct ReaderView: View {
     }
     private struct Box: @unchecked Sendable { let pdf: PDFDocument?; init(_ p: PDFDocument?) { pdf = p } }
 
-    private func open(_ book: LibraryItem, _ pdf: PDFDocument) -> some View {
+    private func open(_ book: RepertoireItem, _ pdf: PDFDocument) -> some View {
         let printed = Pages.printed(book, sheet: reader.sheet), known = book.offset != nil
         let title = printed.isEmpty ? "PDF \(reader.sheet)" : printed.map(String.init).joined(separator: "–")
         let lost = sheet == nil && (page != nil || label != nil) && Pages.sheet(book, page: page, label: label) == nil
@@ -148,9 +148,9 @@ private struct PagePanel: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var kind = LibraryItem.Kind.trick
+    @State private var kind = RepertoireItem.Kind.trick
     @State private var fix: Int?
-    @State private var writing: LibraryItem?
+    @State private var writing: RepertoireItem?
 
     var body: some View {
         if let book = app.library.lib.byId[id] {
@@ -191,7 +191,7 @@ private struct PagePanel: View {
         }
     }
 
-    private func linked(_ book: LibraryItem, _ printed: [Int], _ page: Int) -> some View {
+    private func linked(_ book: RepertoireItem, _ printed: [Int], _ page: Int) -> some View {
         let here = (app.library.lib.mentions[id] ?? []).filter { m in m.ref.page.map { p in printed.contains { $0 == p || (m.ref.to.map { to in p < to } == true && $0 > p && $0 <= m.ref.to!) } } ?? false }
         return Section {
             ForEach(Array(here.enumerated()), id: \.offset) { _, m in
@@ -199,15 +199,15 @@ private struct PagePanel: View {
                     LabeledContent { Text(app.t(LibraryText.one(m.item.kind))) } label: { Text(m.item.name).foregroundStyle(Color.ink) }
                 }
             }
-            Picker(app.t("Link this page to", "Enlazar esta página a"), selection: $kind) { ForEach([LibraryItem.Kind.trick, .routine, .move, .note], id: \.self) { Text(app.t(LibraryText.one($0))).tag($0) } }
+            Picker(app.t("Link this page to", "Enlazar esta página a"), selection: $kind) { ForEach([RepertoireItem.Kind.trick, .routine, .move, .note], id: \.self) { Text(app.t(LibraryText.one($0))).tag($0) } }
             NameAdder(kind: kind, label: app.t("Name, new or known", "Nombre, nuevo o conocido"), button: app.t("Link", "Enlazar")) { name in
-                var i = app.library.lib.items.first { $0.kind == kind && Rich.fold($0.name) == Rich.fold(name) } ?? LibraryItem(kind: kind, name: name)
+                var i = app.library.lib.items.first { $0.kind == kind && Rich.fold($0.name) == Rich.fold(name) } ?? RepertoireItem(kind: kind, name: name)
                 guard i.refs?.contains(where: { $0.book == id && $0.page == page }) != true else { return }
                 i.refs = (i.refs ?? []) + [.init(book: id, page: page)]
                 app.attempt { try app.library.save(i) }
             }
             .id(kind)
-            Button(app.t("Write a full entry from this page", "Escribir una entrada completa desde esta página")) { writing = LibraryItem(kind: kind, refs: [.init(book: id, page: page)]) }
+            Button(app.t("Write a full entry from this page", "Escribir una entrada completa desde esta página")) { writing = RepertoireItem(kind: kind, refs: [.init(book: id, page: page)]) }
         } header: { Text(app.t("Linked to this page", "Enlazado a esta página")) }
     }
     private func align(_ per: Int) {

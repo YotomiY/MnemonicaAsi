@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct ItemEditor: View {
-    let original: LibraryItem, isNew: Bool, done: (LibraryItem) -> Void
+    let original: RepertoireItem, isNew: Bool, done: (RepertoireItem) -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var d: LibraryItem
+    @State private var d: RepertoireItem
     /// Authors and tricks named here for the first time. Stored together with the entry.
-    @State private var made: [LibraryItem] = []
+    @State private var made: [RepertoireItem] = []
     @State private var tags: String
     @State private var aliases: String
     @State private var chapters: String
@@ -15,7 +15,7 @@ struct ItemEditor: View {
     @State private var sheet: Int?
     @State private var asking = false
 
-    init(item: LibraryItem, isNew: Bool = false, done: @escaping (LibraryItem) -> Void = { _ in }) {
+    init(item: RepertoireItem, isNew: Bool = false, done: @escaping (RepertoireItem) -> Void = { _ in }) {
         original = item; self.isNew = isNew; self.done = done
         _d = State(initialValue: item)
         _tags = State(initialValue: (item.tags ?? []).joined(separator: ", "))
@@ -27,18 +27,18 @@ struct ItemEditor: View {
             _printed = State(initialValue: p); _sheet = State(initialValue: p / per + o)
         }
     }
-    private static func show(_ c: [LibraryItem.Chapter]?) -> String { (c ?? []).map { "\($0.sheet) \($0.title)" }.joined(separator: "\n") }
+    private static func show(_ c: [RepertoireItem.Chapter]?) -> String { (c ?? []).map { "\($0.sheet) \($0.title)" }.joined(separator: "\n") }
     private static func list(_ s: String) -> [String]? {
         var seen = Set<String>()
         let l = s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted }
         return l.isEmpty ? nil : l
     }
 
-    private var pool: [LibraryItem] { app.library.lib.items + made }
+    private var pool: [RepertoireItem] { app.library.lib.items + made }
     private func name(_ id: String) -> String { pool.first { $0.id == id }?.name ?? "?" }
-    private func named(_ k: LibraryItem.Kind, _ name: String) -> String {
+    private func named(_ k: RepertoireItem.Kind, _ name: String) -> String {
         if let known = pool.first(where: { $0.kind == k && Rich.fold($0.name) == Rich.fold(name) }) { return known.id }
-        let n = LibraryItem(kind: k, name: name)
+        let n = RepertoireItem(kind: k, name: name)
         made.append(n)
         return n.id
     }
@@ -50,7 +50,7 @@ struct ItemEditor: View {
     private var urlError: Bool { d.url.map { !$0.isEmpty && ($0.range(of: "^https?://.", options: .regularExpression) == nil || URL(string: $0) == nil) } ?? false }
 
     /// The entry as it would be stored.
-    private var result: LibraryItem {
+    private var result: RepertoireItem {
         var n = d
         n.name = d.name.trimmingCharacters(in: .whitespacesAndNewlines)
         n.tags = Self.list(tags); n.aliases = Self.list(aliases)
@@ -61,7 +61,7 @@ struct ItemEditor: View {
         n.authors = d.authors?.isEmpty == false ? d.authors : nil
         n.steps = d.steps?.isEmpty == false ? d.steps?.map { .init(trick: $0.trick, act: clean($0.act), link: clean($0.link)) } : nil
         if d.kind == .book {
-            let l = chapters.components(separatedBy: "\n").compactMap { line -> LibraryItem.Chapter? in
+            let l = chapters.components(separatedBy: "\n").compactMap { line -> RepertoireItem.Chapter? in
                 let p = line.trimmingCharacters(in: .whitespaces).split(separator: " ", maxSplits: 1)
                 guard p.count == 2, let s = Int(p[0]), s > 0 else { return nil }
                 return .init(title: p[1].trimmingCharacters(in: .whitespaces), sheet: s)
@@ -72,10 +72,10 @@ struct ItemEditor: View {
     }
     private func save() {
         let n = result, used = Set((n.authors ?? []) + (n.steps ?? []).map(\.trick))
-        let now = LibraryItem.stamp()
+        let now = RepertoireItem.stamp()
         if app.attempt({ try app.library.put((made.filter { used.contains($0.id) } + [n]).map { var i = $0; i.updatedAt = now; return i }) }) { dismiss(); done(n) }
     }
-    private func text(_ p: WritableKeyPath<LibraryItem, String?>) -> Binding<String> { Binding { d[keyPath: p] ?? "" } set: { d[keyPath: p] = $0.isEmpty ? nil : $0 } }
+    private func text(_ p: WritableKeyPath<RepertoireItem, String?>) -> Binding<String> { Binding { d[keyPath: p] ?? "" } set: { d[keyPath: p] = $0.isEmpty ? nil : $0 } }
 
     var body: some View {
         NavigationStack {
@@ -179,7 +179,7 @@ struct ItemEditor: View {
             Text(app.t("A name you haven't used yet becomes a new trick.", "Un nombre nuevo se convierte en un juego nuevo."))
         }
     }
-    private func step(_ n: Int, _ p: WritableKeyPath<LibraryItem.Step, String?>) -> Binding<String> {
+    private func step(_ n: Int, _ p: WritableKeyPath<RepertoireItem.Step, String?>) -> Binding<String> {
         Binding { d.steps.flatMap { n < $0.count ? $0[n][keyPath: p] : nil } ?? "" } set: { v in if let s = d.steps, n < s.count { d.steps![n][keyPath: p] = v } }
     }
 
@@ -212,11 +212,11 @@ private struct RemoveButton: View {
 
 /// Type a name: known ones are offered, a new one is created when the entry is saved.
 struct NameAdder: View {
-    let kind: LibraryItem.Kind, label: String, add: (String) -> Void
+    let kind: RepertoireItem.Kind, label: String, add: (String) -> Void
     var button: String?
     @Environment(AppModel.self) private var app
     @State private var name = ""
-    init(kind: LibraryItem.Kind, label: String, button: String? = nil, add: @escaping (String) -> Void) { self.kind = kind; self.label = label; self.button = button; self.add = add }
+    init(kind: RepertoireItem.Kind, label: String, button: String? = nil, add: @escaping (String) -> Void) { self.kind = kind; self.label = label; self.button = button; self.add = add }
     private func use(_ n: String) { add(n); name = "" }
     var body: some View {
         let typed = name.trimmingCharacters(in: .whitespaces), f = Rich.fold(typed)
@@ -233,7 +233,7 @@ struct NameAdder: View {
 
 /// Books this entry comes from.
 private struct RefsSection: View {
-    @Binding var refs: [LibraryItem.Ref]
+    @Binding var refs: [RepertoireItem.Ref]
     @Environment(AppModel.self) private var app
     var body: some View {
         let books = Library.sorted(app.library.lib.items.filter { $0.kind == .book })
@@ -256,7 +256,7 @@ private struct RefsSection: View {
             if !books.isEmpty { Button(app.t("Add a page of a book", "Añadir una página de un libro")) { refs.append(.init(book: refs.last?.book ?? books[0].id)) }.accessibilityIdentifier("add-ref") }
         }
     }
-    private func at<T>(_ n: Int, _ p: WritableKeyPath<LibraryItem.Ref, T>, _ none: T) -> Binding<T> {
+    private func at<T>(_ n: Int, _ p: WritableKeyPath<RepertoireItem.Ref, T>, _ none: T) -> Binding<T> {
         Binding { n < refs.count ? refs[n][keyPath: p] : none } set: { if n < refs.count { refs[n][keyPath: p] = $0 } }
     }
 }
