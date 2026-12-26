@@ -18,7 +18,7 @@ interface View { kind: Kind; tag: string; level: string; status: string }
 
 export function LibraryPage() {
   const L = useL();
-  const { lib, put } = useLibrary();
+  const { lib, put, hasAccount } = useLibrary();
   const [view, setView] = useState<View>(() => {
     const start: View = { kind: "book", tag: "", level: "", status: "" };
     try { return { ...start, ...JSON.parse(sessionStorage.getItem(VIEW) ?? "{}") }; } catch { return start; }
@@ -107,7 +107,8 @@ export function LibraryPage() {
       )}
 
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-5 text-sm text-muted">
-        <span className="mr-auto max-w-prose">{L("A library file carries everything except the PDFs, between the website and the iPhone or as a backup. The newer version of each entry is kept.", "El archivo de biblioteca lleva todo menos los PDF, entre la web y el iPhone o como copia. De cada entrada se queda la versión más reciente.")}</span>
+        <span className="mr-auto max-w-prose">{hasAccount ? L("Your library syncs with the iPhone app when you sign in there with the same account. A library file is a backup of everything except the PDFs.", "Tu biblioteca se sincroniza con la app del iPhone al iniciar sesión allí con la misma cuenta. El archivo de biblioteca es una copia de todo menos los PDF.")
+          : L("A library file carries everything except the PDFs, between the website and the iPhone or as a backup. The newer version of each entry is kept.", "El archivo de biblioteca lleva todo menos los PDF, entre la web y el iPhone o como copia. De cada entrada se queda la versión más reciente.")}</span>
         <Button size="sm" onClick={() => jsonInput.current?.click()}><Upload size={16} aria-hidden /> {L("Import library", "Importar biblioteca")}</Button>
         <Button size="sm" disabled={!lib.items.length} onClick={() => download("card-magic-library.json", exportLibrary(lib.items), "application/json")}><Download size={16} aria-hidden /> {L("Export library", "Exportar biblioteca")}</Button>
       </div>

@@ -12,7 +12,7 @@ import { useDifficultyLabels } from "./SharedFields";
 
 export function SettingsPage() {
   const L = useL();
-  const { settings: s, updateSettings, displayName, saveDisplayName, clearSessions, sessions } = useApp();
+  const { settings: s, updateSettings, displayName, saveDisplayName, clearSessions, sessions, viewer } = useApp();
   const [name, setName] = useState(displayName);
   const [message, setMessage] = useState<string | null>(null);
   const levels = useDifficultyLabels();
@@ -53,6 +53,13 @@ export function SettingsPage() {
             </div>
           </div>
         </Panel>
+        {viewer.kind === "account" && (
+          <Panel title={L("iPhone app", "App de iPhone")}>
+            <p className="max-w-prose">{L("In the app, open Settings → Sync and sign in with this address and the same email and password. Your library, book PDFs and training history then stay the same on both.", "En la app, abre Ajustes → Sincronización e inicia sesión con esta dirección y el mismo correo y contraseña. Tu biblioteca, los PDF y el historial serán los mismos en ambos.")}</p>
+            <p className="mt-3 select-all font-semibold">{typeof window === "undefined" ? "" : location.host}</p>
+            <p className="mt-3 text-sm text-muted">{L("Reading this on the iPhone? ", "¿Lees esto en el iPhone? ")}<a className="font-medium text-ink underline underline-offset-4" href={typeof window === "undefined" ? "#" : `cardmagic://connect?site=${encodeURIComponent(location.host)}`}>{L("Open the app with the address filled in", "Abrir la app con la dirección ya escrita")}</a></p>
+          </Panel>
+        )}
         <Panel title={L("Daily goals", "Objetivos diarios")}>
           <div className="grid gap-4 sm:grid-cols-3">
             {MODULES.map((m) => (

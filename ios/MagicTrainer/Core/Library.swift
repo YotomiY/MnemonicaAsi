@@ -44,6 +44,11 @@ struct RepertoireItem: Codable, Identifiable, Hashable {
     // Moves: other ways the texts name it, so they can link to it.
     var aliases: [String]?
 
+    /// Now, or just after the copy it replaces when another device's clock runs ahead.
+    static func stamp(after old: String?, _ d: Date = .now) -> String {
+        let previous = old.flatMap { try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse($0) }
+        return stamp(max(d, (previous ?? .distantPast).addingTimeInterval(0.0015)))
+    }
     static func stamp(_ d: Date = .now) -> String { d.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
 
     /// Sections of each kind, in reading order.

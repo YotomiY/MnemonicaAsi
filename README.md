@@ -7,7 +7,7 @@ Spanish, dark and light, phone to desktop.
 Next.js · TypeScript · Tailwind CSS · Supabase (login, database, images) · Recharts.
 It runs on the free plans of Vercel and Supabase.
 
-There is also a native **iPhone app** that needs no server: [install it](ios/README.md).
+There is also a native **iPhone app**: [install it](ios/README.md). It works on its own, or syncs with your account here.
 
 The ACAAN arithmetic and handling follow the book; you can change them in Admin → ACAAN
 ([rules](docs/ACAAN_RULES.md)).
@@ -75,8 +75,10 @@ visitor's data and admin changes stay in their own browser. Good for trying it o
   while reading and type the number printed on it, once.
 - **Texts** use light Markdown: `1.` steps, `-` points, `##` headings, tables, `**bold**`.
   `[[Name]]` links to any entry, and the names of your moves link by themselves.
-- **Library file.** Export and import everything except the PDFs, as a backup or between
-  the website and the iPhone app. The newer version of each entry is kept.
+- **Library file.** Export and import everything except the PDFs, as a backup. The newer
+  version of each entry is kept.
+- **iPhone.** Sign in with the same account in the app and the library, PDFs and training history
+  [stay in sync](ios/README.md#sync-with-the-website).
 
 The library is private: with Supabase, only its owner can read it, not even an administrator.
 Entries and PDFs are never part of this repository.

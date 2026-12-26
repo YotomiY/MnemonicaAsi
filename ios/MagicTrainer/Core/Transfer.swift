@@ -19,8 +19,9 @@ enum Transfer {
         let a = formatter(true), b = formatter(false)
         d.dateDecodingStrategy = .custom { dec in
             let s = try dec.singleValueContainer().decode(String.self)
-            // Postgres sends microseconds, which the formatter rejects, so keep three digits.
-            let short = s.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
+            // The formatter wants three digits. Postgres sends microseconds, without the zeros at the end.
+            var short = s
+            if let r = s.range(of: #"\.\d+"#, options: .regularExpression) { short.replaceSubrange(r, with: (s[r] + "00").prefix(4)) }
             guard let x = a.date(from: short) ?? b.date(from: short) else {
                 throw DecodingError.dataCorrupted(.init(codingPath: dec.codingPath, debugDescription: "Bad date \(s)"))
             }

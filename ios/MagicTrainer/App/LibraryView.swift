@@ -28,6 +28,12 @@ struct LibraryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if !searching { kinds }
+                    if app.sync.stuck, let p = app.sync.problem, !searching {
+                        Panel {
+                            Text(app.t("Not syncing. ", "No se sincroniza. ") + app.t(p)).foregroundStyle(Color.warn)
+                            Button(app.t("Open sync settings", "Abrir los ajustes de sincronización")) { app.tab = .settings; app.sync.opened = true }.fontWeight(.semibold)
+                        }
+                    }
                     let doubled = lib.items.filter { i in i.code != nil && lib.items.contains { $0.id != i.id && $0.code == i.code } }
                     if !doubled.isEmpty && !searching {
                         Panel {
@@ -102,7 +108,7 @@ struct LibraryView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             BookCover(book: b)
                             Text(b.name).font(.subheadline.weight(.semibold)).lineLimit(2).padding(.top, 5)
-                            Text([b.code, app.library.files.contains(b.id) ? "PDF" : nil, b.status.map { app.t(LibraryText.status($0)) }].compactMap { $0 }.joined(separator: " · "))
+                            Text([b.code, app.sync.moving[b.id].map { $0 ? app.t("Sending…", "Enviando…") : app.t("Downloading…", "Descargando…") } ?? (app.library.files.contains(b.id) || app.sync.online.contains(b.id) ? "PDF" : nil), b.status.map { app.t(LibraryText.status($0)) }].compactMap { $0 }.joined(separator: " · "))
                                 .font(.footnote).foregroundStyle(Color.muted)
                         }
                         .multilineTextAlignment(.leading).contentShape(.rect)
@@ -174,6 +180,14 @@ struct LibraryView: View {
 extension AppModel {
     /// Files chosen here or opened from another app: PDFs are reviewed first, a library file is merged at once.
     func receive(_ urls: [URL], for book: String? = nil) {
+        if let url = urls.first, url.scheme == "cardmagic" {
+            // cardmagic://connect?site=… from the website's settings. The person still types the password.
+            if url.host() == "connect" {
+                sync.suggested = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "site" }?.value
+                tab = .settings; sync.opened = true
+            } else if library.open(url) { tab = .library }
+            return
+        }
         tab = .library
         let pdfs = urls.filter { $0.pathExtension.lowercased() == "pdf" }
         for url in urls where url.pathExtension.lowercased() == "json" {

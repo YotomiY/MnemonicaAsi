@@ -171,6 +171,23 @@ final class FlowTests: XCTestCase {
         waitFor("Page 30")
     }
 
+    func testSyncSignIn() {
+        launch("-sample")
+        app.tabBars.buttons["Settings"].tap()
+        tap("sync")
+        let site = app.textFields["sync-site"]
+        XCTAssertTrue(site.waitForExistence(timeout: 8))
+        shot("30-sync")
+        XCTAssertFalse(app.buttons["sync-sign-in"].isEnabled)
+        site.tap(); site.typeText("http://not-secure.example")
+        let email = app.textFields["sync-email"]
+        email.tap(); email.typeText("me@example.com")
+        let password = app.secureTextFields["sync-password"]
+        password.tap(); password.typeText("a-password\n")
+        waitFor("Card Magic was not found")
+        shot("31-sync-error")
+    }
+
     func testLibraryEntries() {
         launch("-sample")
         app.tabBars.buttons["Library"].tap()

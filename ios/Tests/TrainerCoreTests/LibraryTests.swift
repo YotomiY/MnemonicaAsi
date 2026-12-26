@@ -82,4 +82,18 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual([LibraryFile.news([b], in: [a]), LibraryFile.news([a], in: [b]), LibraryFile.news([a], in: [a]), LibraryFile.news([a], in: [])], [[b], [], [], [a]])
         XCTAssertNotNil(RepertoireItem.stamp().wholeMatch(of: #/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/#))
     }
+    func testSyncPlan() {
+        func plan(_ h: [String: String], _ t: [String: String], _ b: [String: String]) -> String {
+            let p = SyncPlan(here: h, there: t, base: b)
+            return [p.push, p.pull, p.dropHere, p.dropThere].map { $0.joined() }.joined(separator: "|")
+        }
+        XCTAssertEqual(plan(["a": "2", "b": "1", "c": "1"], ["a": "1", "b": "2", "c": "1"], [:]), "a|b||", "the newer copy wins")
+        XCTAssertEqual(plan(["a": "1"], ["b": "1"], [:]), "a|b||", "the first sync joins both")
+        XCTAssertEqual(plan(["a": "1"], ["b": "1"], ["a": "1", "b": "1"]), "||a|b", "deletions travel")
+        XCTAssertEqual(plan(["a": "2"], ["b": "2"], ["a": "1", "b": "1"]), "a|b||", "a later change survives a deletion")
+        XCTAssertEqual(plan([:], [:], ["a": "1"]), "|||")
+        XCTAssertGreaterThan(RepertoireItem.stamp(after: "2099-01-01T00:00:00.000Z"), "2099-01-01T00:00:00.000Z")
+        XCTAssertEqual(["my-site.vercel.app", "https://a.b/library?x=1", "http://a.b", "http://localhost:3000", ""].map { Cloud.site($0)?.absoluteString },
+                       ["https://my-site.vercel.app", "https://a.b", nil, "http://localhost:3000", nil])
+    }
 }

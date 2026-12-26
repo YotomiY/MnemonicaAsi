@@ -8,6 +8,7 @@ import { cloudStore, localStore, type DataStore } from "@/services/store";
 import { supabaseBrowser } from "@/services/supabase/client";
 import type { Viewer } from "@/services/supabase/server";
 import { LangContext } from "./useLang";
+import { useRefresh } from "./useRefresh";
 
 interface AppState {
   viewer: Viewer;
@@ -87,6 +88,14 @@ export function AppProvider({ viewer, children }: { viewer: Viewer; children: Re
       flush();
     };
   }, [flush]);
+
+  useRefresh(async () => {
+    const news = settings && (await store.refreshSessions?.(sessions));
+    if (news) setSessions((h) => {
+      const gone = new Set(news.gone), have = new Set(h.map((s) => s.id));
+      return [...h.filter((s) => !gone.has(s.id)), ...news.added.filter((s) => !have.has(s.id))].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
+    });
+  });
 
   const acaan = useMemo(() => createEngine(config.acaan), [config.acaan]);
 

@@ -38,8 +38,6 @@ export interface Item {
   marks?: BookNote[];
   /** Small picture of the first page, as a data URL. */
   cover?: string;
-  /** Also stored in the account, not only on this device. Never exported. */
-  online?: boolean;
   // Tricks and routines
   minutes?: number;
   level?: 1 | 2 | 3;
@@ -66,7 +64,7 @@ export const blank = (kind: Kind, over: Partial<Item> = {}): Item => ({ id: newI
 
 const FORMAT = "card-magic-library";
 export function exportLibrary(items: Item[]): string {
-  return JSON.stringify({ format: FORMAT, version: 1, items: items.map((i) => ({ ...i, online: undefined })) });
+  return JSON.stringify({ format: FORMAT, version: 1, items: items });
 }
 
 type Raw = Record<string, unknown>;
@@ -102,7 +100,6 @@ export function cleanItem(raw: unknown): Item | null {
     marks: list(r.marks, (x) => (str(x.id) && str(x.text) ? { id: x.id as string, page: int(x.page), text: x.text as string } : null)),
     steps: list(r.steps, (x) => (str(x.trick) ? { trick: x.trick as string, act: str(x.act), link: str(x.link) } : null)),
     cover: str(r.cover)?.startsWith("data:image/") ? (r.cover as string) : undefined,
-    online: r.online === true || undefined,
   };
   return JSON.parse(JSON.stringify(item)) as Item;
 }
@@ -110,14 +107,17 @@ export function cleanItem(raw: unknown): Item | null {
 export function parseLibrary(json: string): Item[] {
   const d = JSON.parse(json) as Raw;
   if (d?.format !== FORMAT || !Array.isArray(d.items)) throw new Error("not a library");
-  return d.items.map(cleanItem).filter((x): x is Item => !!x).map((i) => { delete i.online; return i; });
+  return d.items.map(cleanItem).filter((x): x is Item => !!x);
 }
+
+/** Later than the copy it replaces, even when another device's clock runs ahead. */
+export const stampAfter = (old: string | undefined, now = Date.now()) => new Date(Math.max(now, old ? Date.parse(old) + 1 : 0)).toISOString();
 
 /** What an import has to write: new items, and newer copies of known ones. */
 export function mergeItems(incoming: Item[], current: Item[]): Item[] {
   const known = new Map(current.map((i) => [i.id, i]));
   return incoming.flatMap((i) => {
     const old = known.get(i.id);
-    return !old ? [i] : i.updatedAt > old.updatedAt ? [{ ...i, online: old.online }] : [];
+    return !old ? [i] : i.updatedAt > old.updatedAt ? [i] : [];
   });
 }

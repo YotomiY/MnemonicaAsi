@@ -34,7 +34,7 @@ export function NewItemPage({ kind, book, page }: { kind: string; book?: string;
 export function ItemPage({ id }: { id: string }) {
   const L = useL();
   const router = useRouter();
-  const { lib, save, remove, has, detach, uploading, hasAccount } = useLibrary();
+  const { lib, save, remove, has, online, detach, uploading, hasAccount } = useLibrary();
   const [editing, setEditing] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +90,7 @@ export function ItemPage({ id }: { id: string }) {
                 {has(id) && <Button variant="ghost" size="sm" onClick={() => input.current?.click()}>{L("Replace PDF", "Cambiar PDF")}</Button>}
                 {has(id) && <Button variant="ghost" size="sm" onClick={() => confirm(L("Remove the PDF from this app? The entry and its notes stay.", "¿Quitar el PDF de esta app? La entrada y sus notas se quedan.")) && attempt(detach(item))}>{L("Remove PDF", "Quitar PDF")}</Button>}
                 <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { setPdf([...(e.target.files ?? [])]); e.target.value = ""; }} />
-                {has(id) && <span className="text-sm text-muted">{uploading.has(id) ? L("Saving online…", "Guardando en línea…") : item.online ? L("Saved in your account, for all your devices.", "Guardado en tu cuenta, para todos tus dispositivos.") : hasAccount ? L("On this device only.", "Solo en este dispositivo.") : L("Stored in this browser.", "Guardado en este navegador.")}</span>}
+                {has(id) && <span className="text-sm text-muted">{uploading.has(id) ? L("Saving online…", "Guardando en línea…") : online(id) ? L("Saved in your account, for all your devices.", "Guardado en tu cuenta, para todos tus dispositivos.") : hasAccount ? L("On this device only.", "Solo en este dispositivo.") : L("Stored in this browser.", "Guardado en este navegador.")}</span>}
               </div>
             )}
             {canPlay && <Button variant="primary" onClick={() => setPlaying(true)}>{kind === "routine" ? <><Timer size={18} aria-hidden /> {L("Rehearse with a timer", "Ensayar con cronómetro")}</> : L("One step at a time", "Paso a paso")}</Button>}

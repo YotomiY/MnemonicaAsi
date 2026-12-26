@@ -32,7 +32,15 @@ export interface LibraryStore {
   keepFile(id: string, f: Blob): Promise<void>;
   dropFile(id: string): Promise<void>;
   /** Only with an account. */
-  cloud: null | { upload(id: string, f: Blob): Promise<void>; download(id: string): Promise<Blob>; remove(id: string): Promise<void> };
+  cloud: null | {
+    /** The PDFs in the account, each with a version that changes when the file does. */
+    list(): Promise<Map<string, string>>;
+    upload(id: string, f: Blob): Promise<void>; download(id: string): Promise<Blob>; remove(id: string): Promise<void>;
+    /** Which version the copy on this device is. */
+    kept(id: string): string | undefined; keep(id: string, version: string | undefined): void;
+    /** What other devices changed or deleted, given the time of each known item. */
+    changes(known: Map<string, string>): Promise<{ changed: Item[]; gone: string[] }>;
+  };
 }
 
 /** PDFs always stay on the device. With an account, items live in the database and PDFs are also stored online. */
@@ -60,6 +68,8 @@ export function libraryStore(viewer: Viewer): LibraryStore {
 
   const db = supabaseBrowser(), bucket = db.storage.from("books"), path = (id: string) => `${viewer.id}/${id}.pdf`;
   const must = <T,>({ data, error }: { data: T; error: { message: string } | null }): T => { if (error) throw new Error(error.message); return data; };
+  const versions = `cmts:pdf-versions:${viewer.id}`;
+  const kept = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(versions) ?? "{}"); } catch { return {}; } };
   return {
     ...files,
     load: async () => {
@@ -76,6 +86,28 @@ export function libraryStore(viewer: Viewer): LibraryStore {
     },
     remove: async (id) => { must(await db.from("library_items").delete().eq("user_id", viewer.id).eq("id", id)); },
     cloud: {
+      list: async () => {
+        const PAGE = 1000, out = new Map<string, string>();
+        for (let offset = 0; ; offset += PAGE) {
+          const page = must(await bucket.list(viewer.id, { limit: PAGE, offset })) ?? [];
+          for (const f of page) if (f.name.endsWith(".pdf")) out.set(f.name.slice(0, -4), String(f.metadata?.eTag ?? f.updated_at));
+          if (page.length < PAGE) return out;
+        }
+      },
+      kept: (id) => kept()[id],
+      keep: (id, version) => localStorage.setItem(versions, JSON.stringify({ ...kept(), [id]: version })),
+      changes: async (known) => {
+        const PAGE = 1000, now = new Map<string, string>();
+        for (let from = 0; ; from += PAGE) {
+          const rows = must(await db.from("library_items").select("id, at:data->>updatedAt").order("id").range(from, from + PAGE - 1)) as { id: string; at: string }[] ?? [];
+          for (const r of rows) now.set(r.id, r.at);
+          if (rows.length < PAGE) break;
+        }
+        const ids = [...now].filter(([id, at]) => known.get(id) !== at).map(([id]) => id), changed: Item[] = [];
+        for (let i = 0; i < ids.length; i += 50)
+          for (const r of must(await db.from("library_items").select("data").in("id", ids.slice(i, i + 50))) ?? []) { const x = cleanItem(r.data); if (x) changed.push(x); }
+        return { changed, gone: [...known.keys()].filter((id) => !now.has(id)) };
+      },
       upload: async (id, f) => { must(await bucket.upload(path(id), f, { upsert: true, contentType: "application/pdf" })); },
       download: async (id) => must(await bucket.download(path(id)))!,
       remove: async (id) => { must(await bucket.remove([path(id)])); },

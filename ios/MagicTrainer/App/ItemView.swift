@@ -69,6 +69,8 @@ struct ItemView: View {
                     if app.library.files.contains(id) {
                         Button { app.library.pick(for: id) } label: { Label(app.t("Replace PDF", "Cambiar PDF"), systemImage: "arrow.triangle.2.circlepath") }
                         Button { dropping = true } label: { Label(app.t("Remove PDF", "Quitar PDF"), systemImage: "doc.badge.minus") }
+                    } else if app.sync.online.contains(id) {
+                        Button { dropping = true } label: { Label(app.t("Remove PDF", "Quitar PDF"), systemImage: "doc.badge.minus") }
                     }
                     Button(role: .destructive) { asking = true } label: { Label(app.t("Delete", "Borrar"), systemImage: "trash") }
                 } label: { Label(app.t("More", "Más"), systemImage: "ellipsis") }
@@ -80,11 +82,24 @@ struct ItemView: View {
             Button(app.t("Delete", "Borrar"), role: .destructive) { app.attempt { try app.library.remove(item) } }
         } message: {
             Text([item.kind == .book ? app.t("Its PDF is deleted from this app too.", "También se borra su PDF de esta app.") : nil,
+                  app.sync.who != nil ? app.t("It is deleted on the website too.", "También se borra en la web.") : nil,
                   uses.count + mentions.count > 0 ? app.t("\(uses.count + mentions.count) other entries mention it.", "Otras \(uses.count + mentions.count) entradas lo mencionan.") : nil,
                   app.t("This can't be undone.", "No se puede deshacer.")].compactMap { $0 }.joined(separator: " "))
         }
         .confirmationDialog(app.t("Remove the PDF from this app? The entry and its notes stay.", "¿Quitar el PDF de esta app? La entrada y sus notas se quedan."), isPresented: $dropping, titleVisibility: .visible) {
-            Button(app.t("Remove PDF", "Quitar PDF"), role: .destructive) { app.attempt { try app.library.detach(id) } }
+            if app.sync.online.contains(id) {
+                if app.library.files.contains(id) {
+                    Button(app.t("Only from this iPhone", "Solo de este iPhone")) { app.attempt { try app.library.detach(id); app.sync.skip(id) } }
+                }
+                Button(app.t("From this iPhone and the website", "De este iPhone y de la web"), role: .destructive) {
+                    Task {
+                        do { try await app.sync.removeOnline(id); if app.library.files.contains(id) { app.attempt { try app.library.detach(id) } } }
+                        catch { app.alert = (error as? CloudError).map { app.t($0.message) } ?? error.localizedDescription }
+                    }
+                }
+            } else {
+                Button(app.t("Remove PDF", "Quitar PDF"), role: .destructive) { app.attempt { try app.library.detach(id) } }
+            }
         }
     }
 
@@ -125,7 +140,7 @@ struct ItemView: View {
             }
         }
         if item.kind == .book {
-            if app.library.files.contains(id) {
+            if app.library.files.contains(id) || app.sync.online.contains(id) {
                 Button { app.library.path.append(.read(id)) } label: { PrimaryLabel(text: app.t("Read", "Leer"), icon: "book.fill") }.primaryGlass().accessibilityIdentifier("read")
             } else {
                 Button { app.library.pick(for: id) } label: { PrimaryLabel(text: app.t("Add its PDF", "Añadir su PDF"), icon: "square.and.arrow.down") }.primaryGlass()

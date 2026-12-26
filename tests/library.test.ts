@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blank, cleanItem, exportLibrary, mergeItems, parseLibrary, type Item } from "@/modules/library/model";
+import { blank, cleanItem, exportLibrary, mergeItems, parseLibrary, stampAfter, type Item } from "@/modules/library/model";
 import { applyFile, guessOffset, matchBook, offsetFrom, printedOn, sampleSheets, sheetFor, splitNames, suggestCode, usefulTitle } from "@/modules/library/pages";
 import { createLibrary, parseBlocks, search, slides } from "@/modules/library/text";
 
@@ -109,6 +109,7 @@ describe("files", () => {
     expect(() => parseLibrary("[]")).toThrow();
   });
   it("keeps the newer copy when merging", () => {
+    expect(stampAfter("2099-01-01T00:00:00.000Z")).toBe("2099-01-01T00:00:00.001Z");
     const a = item("x", "trick", "Old", { updatedAt: "2026-01-01T00:00:00.000Z" }), b = { ...a, name: "New", updatedAt: "2026-02-01T00:00:00.000Z" };
     expect([mergeItems([b], [a]), mergeItems([a], [b]), mergeItems([a], [a]), mergeItems([a], [])]).toEqual([[b], [], [], [a]]);
   });

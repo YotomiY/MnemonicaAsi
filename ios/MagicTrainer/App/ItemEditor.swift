@@ -72,8 +72,8 @@ struct ItemEditor: View {
     }
     private func save() {
         let n = result, used = Set((n.authors ?? []) + (n.steps ?? []).map(\.trick))
-        let now = RepertoireItem.stamp()
-        if app.attempt({ try app.library.put((made.filter { used.contains($0.id) } + [n]).map { var i = $0; i.updatedAt = now; return i }) }) { dismiss(); done(n) }
+        let now = Date.now
+        if app.attempt({ try app.library.put((made.filter { used.contains($0.id) } + [n]).map { var i = $0; i.updatedAt = RepertoireItem.stamp(after: app.library.lib.byId[i.id]?.updatedAt, now); return i }) }) { dismiss(); done(n) }
     }
     private func text(_ p: WritableKeyPath<RepertoireItem, String?>) -> Binding<String> { Binding { d[keyPath: p] ?? "" } set: { d[keyPath: p] = $0.isEmpty ? nil : $0 } }
 

@@ -11,6 +11,7 @@ struct MagicTrainerApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         @Bindable var app = app
@@ -30,6 +31,14 @@ struct RootView: View {
         }
         .modifier(Look(app: app, reduceMotion: reduceMotion))
         .onOpenURL { app.receive([$0]) }
+        // Opening the app and leaving it, and every minute in between for changes made on the website.
+        .task(id: phase) {
+            if phase == .background { await app.sync.now(); return }
+            while phase == .active && !Task.isCancelled {
+                Task { await app.sync.now() }
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .alert(app.alert ?? "", isPresented: Binding { app.alert != nil } set: { if !$0 { app.alert = nil } }) {
             Button("OK") {}
         }

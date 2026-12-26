@@ -12,6 +12,8 @@ export interface DataStore {
   /** Oldest first. */
   loadSessions(): Promise<TrainingSession[]>;
   addSession(s: TrainingSession): Promise<void>;
+  /** Training done or deleted on another device, given the sessions known here. null = nothing new. */
+  refreshSessions?(known: TrainingSession[]): Promise<{ added: TrainingSession[]; gone: string[] } | null>;
   clearSessions(): Promise<void>;
   loadConfig(): Promise<AppConfig>;
   saveConfig<K extends keyof AppConfig>(key: K, value: AppConfig[K]): Promise<void>;
@@ -64,6 +66,7 @@ const must = <T,>({ data, error }: { data: T; error: { message: string } | null 
   return data;
 };
 
+const COLUMNS = "id, module, mode, started_at, duration_ms, total, correct, avg_ms, score, attempts";
 /** Every session of one user, oldest first. Also used by the admin panel. */
 export async function fetchSessions(userId: string): Promise<TrainingSession[]> {
   const PAGE = 500;
@@ -71,7 +74,7 @@ export async function fetchSessions(userId: string): Promise<TrainingSession[]> 
   for (let from = 0; ; from += PAGE) {
     const page = must(
       await supabaseBrowser().from("training_sessions")
-        .select("id, module, mode, started_at, duration_ms, total, correct, avg_ms, score, attempts")
+        .select(COLUMNS)
         .eq("user_id", userId).order("started_at").order("id").range(from, from + PAGE - 1),
     ) as SessionRow[];
     rows.push(...page);
@@ -83,6 +86,8 @@ export async function fetchSessions(userId: string): Promise<TrainingSession[]> 
 export function cloudStore(userId: string): DataStore {
   const db = supabaseBrowser();
   const outboxKey = `cmts:outbox:${userId}`;
+  /** Sessions seen on the server. One that was never there is still on its way, not deleted. */
+  const confirmed = new Set<string>();
   const upload = async (s: TrainingSession) => {
     // ignoreDuplicates: a retry after a lost response must not fail or count twice.
     must(await db.from("training_sessions").upsert(toRow(s), { onConflict: "id", ignoreDuplicates: true }));
@@ -100,7 +105,23 @@ export function cloudStore(userId: string): DataStore {
       const failed: TrainingSession[] = [];
       for (const s of waiting) await upload(s).catch(() => failed.push(s));
       if (waiting.length) writeJson(outboxKey, failed);
-      return [...(await fetchSessions(userId)), ...failed];
+      const online = await fetchSessions(userId);
+      for (const s of online) confirmed.add(s.id);
+      return [...online, ...failed];
+    },
+    refreshSessions: async (known) => {
+      const PAGE = 1000, now = new Set<string>();
+      for (let from = 0; ; from += PAGE) {
+        const page = must(await db.from("training_sessions").select("id").eq("user_id", userId).order("id").range(from, from + PAGE - 1)) ?? [];
+        for (const r of page) now.add(r.id);
+        if (page.length < PAGE) break;
+      }
+      const have = new Set(known.map((s) => s.id)), missing = [...now].filter((id) => !have.has(id)), added: TrainingSession[] = [];
+      for (let i = 0; i < missing.length; i += 50)
+        added.push(...(must(await db.from("training_sessions").select(COLUMNS).in("id", missing.slice(i, i + 50))) as SessionRow[]).map(fromRow));
+      const gone = known.filter((s) => confirmed.has(s.id) && !now.has(s.id)).map((s) => s.id);
+      for (const id of now) confirmed.add(id);
+      return added.length || gone.length ? { added, gone } : null;
     },
     addSession: async (s) => {
       try {

@@ -24,6 +24,11 @@ final class LibraryModel {
     /// The book the chosen PDF belongs to, when known beforehand.
     @ObservationIgnored var pickFor: String?
 
+    /// Told about changes made on this phone, not about those that arrive with a sync.
+    @ObservationIgnored var onChange: () -> Void = {}
+    /// A PDF was chosen (true) or removed (false) here.
+    @ObservationIgnored var onFile: (String, Bool) -> Void = { _, _ in }
+
     @ObservationIgnored private let file: URL
     @ObservationIgnored private let books: URL
 
@@ -49,21 +54,33 @@ final class LibraryModel {
 
     /// Stamps and stores.
     func save(_ items: RepertoireItem...) throws {
-        let now = RepertoireItem.stamp()
-        try put(items.map { var i = $0; i.updatedAt = now; return i })
+        let now = Date.now
+        try put(items.map { var i = $0; i.updatedAt = RepertoireItem.stamp(after: lib.byId[i.id]?.updatedAt, now); return i })
     }
     /// Stores items as they are, for imports.
     func put(_ items: [RepertoireItem]) throws {
         guard !items.isEmpty else { return }
-        var all = lib.items
+        try apply(put: items, drop: [])
+        onChange()
+    }
+    /// The change itself, for `put` and for what a sync brings.
+    func apply(put items: [RepertoireItem], drop: Set<String>) throws {
+        var all = lib.items.filter { !drop.contains($0.id) }
         var at = Dictionary(all.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         for i in items { if let n = at[i.id] { all[n] = i } else { at[i.id] = all.count; all.append(i) } }
         try write(all)
+        for id in drop { forget(id) }
     }
     func remove(_ item: RepertoireItem) throws {
         try write(lib.items.filter { $0.id != item.id })
-        if files.contains(item.id) { try? FileManager.default.removeItem(at: pdf(item.id)); files.remove(item.id) }
-        path.removeAll { $0.id == item.id }
+        let had = files.contains(item.id)
+        forget(item.id)
+        if had { onFile(item.id, false) }
+        onChange()
+    }
+    private func forget(_ id: String) {
+        if files.contains(id) { try? FileManager.default.removeItem(at: pdf(id)); files.remove(id) }
+        path.removeAll { $0.id == id }
     }
     private func write(_ all: [RepertoireItem]) throws {
         try LibraryFile.write(all).write(to: file, options: .atomic)
@@ -81,12 +98,17 @@ final class LibraryModel {
     private static func name(_ id: String) -> String { (id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_"))) ?? id) + ".pdf" }
     func pdf(_ id: String) -> URL { books.appending(path: Self.name(id)) }
     func attach(_ id: String, _ staged: URL) throws {
+        try keep(id, staged)
+        onFile(id, true)
+    }
+    /// Stores a PDF that came from the account.
+    func keep(_ id: String, _ staged: URL) throws {
         let to = pdf(id)
         if FileManager.default.fileExists(atPath: to.path) { _ = try FileManager.default.replaceItemAt(to, withItemAt: staged) }
         else { try FileManager.default.moveItem(at: staged, to: to) }
         files.insert(id)
     }
-    func detach(_ id: String) throws { try FileManager.default.removeItem(at: pdf(id)); files.remove(id) }
+    func detach(_ id: String) throws { try FileManager.default.removeItem(at: pdf(id)); files.remove(id); onFile(id, false) }
 
     func pick(for book: String? = nil) { pickFor = book; picking = true }
 

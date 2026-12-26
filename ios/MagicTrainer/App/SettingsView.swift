@@ -6,10 +6,26 @@ struct SettingsView: View {
     @State private var importing = false
     @State private var confirm = false
 
+    private var syncState: String {
+        if app.sync.who == nil { return app.t("Off", "No") }
+        return app.sync.stuck ? app.t("Problem", "Problema") : app.t("On", "Sí")
+    }
+
     var body: some View {
         @Bindable var app = app
         NavigationStack {
             Form {
+                Section {
+                    Button { app.sync.opened = true } label: {
+                        HStack {
+                            Label(app.t("Sync with the website", "Sincronizar con la web"), systemImage: "arrow.triangle.2.circlepath").foregroundStyle(Color.ink)
+                            Spacer()
+                            Text(syncState).foregroundStyle(app.sync.stuck ? Color.bad : Color.muted)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted).accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityIdentifier("sync")
+                }
                 Section {
                     LabeledContent(app.t("Name", "Nombre")) { TextField(app.t("Optional", "Opcional"), text: $app.settings.name).multilineTextAlignment(.trailing) }
                     Picker(app.t("Language", "Idioma"), selection: $app.settings.lang) { Text("English").tag(Lang.en); Text("Español").tag(Lang.es) }
@@ -48,13 +64,14 @@ struct SettingsView: View {
                     Button { importing = true } label: { Label(app.t("Import history", "Importar historial"), systemImage: "square.and.arrow.down") }
                     if !app.sessions.isEmpty { Button(role: .destructive) { confirm = true } label: { Label(app.t("Delete history", "Borrar historial"), systemImage: "trash").foregroundStyle(Color.bad) } }
                 } header: { Text(app.t("Your data", "Tus datos")) } footer: {
-                    Text(app.t("Everything stays on this iPhone. Deleting the app deletes it, so export a backup first. Files from the web app can be imported too. The library has its own file: Library → ⋯ → Export library.",
-                               "Todo se queda en este iPhone. Si borras la app se borra, así que exporta antes una copia. También se pueden importar los archivos de la web. La biblioteca tiene su propio archivo: Biblioteca → ⋯ → Exportar biblioteca."))
+                    Text(app.t("Without sync, everything stays on this iPhone and deleting the app deletes it, so export a backup first. Files from the web app can be imported too. The library has its own file: Library → ⋯ → Export library.",
+                               "Sin sincronización, todo se queda en este iPhone y se borra con la app, así que exporta antes una copia. También se pueden importar los archivos de la web. La biblioteca tiene su propio archivo: Biblioteca → ⋯ → Exportar biblioteca."))
                 }
             }
             .felt()
             .tint(.good)
             .navigationTitle(app.t("Settings", "Ajustes"))
+            .navigationDestination(isPresented: Bindable(app.sync).opened) { SyncView() }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
                 do {
                     let url = try r.get(), open = url.startAccessingSecurityScopedResource()

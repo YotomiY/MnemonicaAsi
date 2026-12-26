@@ -1,7 +1,7 @@
 # Card Magic for iPhone
 
 A native SwiftUI app with the same three trainers and library as the website. It works
-offline and keeps everything on the phone. **Needs iOS 26 or later**, because it
+offline, and syncs with your website account if you sign in. **Needs iOS 26 or later**, because it
 uses Apple's Liquid Glass.
 
 ## Install it
@@ -28,9 +28,22 @@ The **Library** tab holds your books, routines, tricks, moves, authors and notes
 PDFs with **+**, or share one to Card Magic from Files. Write a book's code and a page
 in any text (`CC1 51`) and it opens the book there. More in the [main README](../README.md#the-library).
 
-The phone and the website don't sync. History and library files exported from one can be
-imported in the other; the newer version of each library entry is kept. PDFs are not in the
-library file: import them on each.
+## Sync with the website
+
+*Settings → Sync with the website*: type the address of your site (for example
+`my-site.vercel.app`) and the email and password of your account there. The library, its PDFs
+and the training history are then the same on both.
+
+- It syncs when the app opens, after each change, and once a minute while it is open. The website
+  shows changes from the phone when you return to its tab, or within a minute.
+- If an entry was changed on both, the later change is kept. A change wins over a deletion.
+- PDFs are sent and downloaded over Wi-Fi unless you allow mobile data. Opening a book downloads
+  it at once on any connection. PDFs over 50 MB stay on the device where you added them.
+- Settings, stack order and ACAAN rules don't sync.
+- The password is not stored. The sign-in is kept in the iPhone's Keychain.
+- The website needs a Supabase project with `0002_library.sql`, and the latest version deployed.
+
+Without an account, history and library files exported from one can be imported in the other.
 
 ## Build it
 
@@ -38,7 +51,7 @@ GitHub builds and tests it for pull requests, and every change to it on `main`
 publishes a new release (`.github/workflows/ios.yml`). On a Mac, open `MagicTrainer.xcodeproj` with
 Xcode 26. The project has no dependencies.
 
-- `MagicTrainer/Core`: cards, stack, rules, session engine, statistics. No UI; test it with `swift test`, on Linux too.
+- `MagicTrainer/Core`: cards, stack, rules, session engine, statistics, library, sync. No UI; test it with `swift test`, on Linux too.
 - `MagicTrainer/App`: screens.
 - `MagicTrainerUITests`: plays through the app in the simulator.
 - Card photos are shared with the website: `public/cards`.

@@ -20,6 +20,7 @@ final class AppModel {
     private(set) var engine: AcaanEngine
 
     let library: LibraryModel
+    let sync: SyncModel
 
     var tab = TabID.train
     var flow: SessionFlow?
@@ -57,6 +58,7 @@ final class AppModel {
             }
         }
         library = LibraryModel(folder: folder, testing: testing)
+        sync = SyncModel(folder: folder, testing: testing)
         #if DEBUG
         if args.contains("-sample") {
             sessions = Sample.history(Stack(cards: config.stack))
@@ -67,6 +69,9 @@ final class AppModel {
         }
         #endif
         self.sessions = sessions
+        library.onChange = { [weak self] in self?.sync.soon() }
+        library.onFile = { [weak self] in self?.sync.file($0, chosen: $1) }
+        sync.start(self)
     }
 
     private func save(_ value: some Encodable, _ name: String) {
@@ -85,13 +90,14 @@ final class AppModel {
     var stack: Stack { Stack(cards: config.stack) }
     var disabled: Set<String> { Set(config.disabledCards) }
 
-    func add(_ s: TrainingSession) { sessions.append(s); save(sessions, "sessions") }
-    func delete(_ ids: Set<String>) { sessions.removeAll { ids.contains($0.id) }; save(sessions, "sessions") }
+    func add(_ s: TrainingSession) { sessions.append(s); save(sessions, "sessions"); sync.soon() }
+    func delete(_ ids: Set<String>) { sessions.removeAll { ids.contains($0.id) }; save(sessions, "sessions"); sync.soon() }
     func importHistory(_ data: Data) throws -> Int {
         let new = try Transfer.decoder.decode([TrainingSession].self, from: data)
         let merged = Transfer.merge(new, into: sessions), added = merged.count - sessions.count
         sessions = merged
         save(sessions, "sessions")
+        sync.soon()
         return added
     }
 
@@ -170,6 +176,19 @@ final class AppModel {
     func reviewRequest(_ specs: [QuestionSpec], module: ModuleID, mode: String = "review") -> RunRequest {
         RunRequest(module: module, mode: mode, specs: Plans.group(specs), showTimer: settings.timer, autoAdvance: settings.autoAdvance)
     }
+}
+
+/// What a sync reads and changes on this phone.
+extension AppModel: SyncLocal {
+    var syncItems: [RepertoireItem] { library.lib.items }
+    func syncItems(put: [RepertoireItem], drop: Set<String>) throws { try library.apply(put: put, drop: drop) }
+    var syncSessions: [TrainingSession] { sessions }
+    func syncSessions(add: [TrainingSession], drop: Set<String>) {
+        sessions = Transfer.merge(add, into: sessions.filter { !drop.contains($0.id) })
+        save(sessions, "sessions")
+    }
+    func syncFile(_ id: String) -> URL? { library.files.contains(id) ? library.pdf(id) : nil }
+    func syncKeep(_ id: String, _ file: URL) throws { try library.keep(id, file) }
 }
 
 struct RunRequest {

@@ -3,8 +3,9 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Button, Notice } from "@/components/ui";
 import { useApp } from "@/hooks/useApp";
 import { useL } from "@/hooks/useLang";
+import { useRefresh } from "@/hooks/useRefresh";
 import { libraryStore, MAX_ONLINE } from "./db";
-import type { Item } from "./model";
+import { stampAfter, type Item } from "./model";
 import { createLibrary, type Library } from "./text";
 
 interface State {
@@ -15,6 +16,8 @@ interface State {
   put(items: Item[]): Promise<void>;
   remove(item: Item): Promise<void>;
   has(id: string): boolean;
+  /** In the account, for every device. */
+  online(id: string): boolean;
   /** This device first, then the account. */
   file(book: Item): Promise<Blob | null>;
   attach(book: Item, file: Blob): Promise<void>;
@@ -35,19 +38,37 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [store] = useState(() => (typeof window === "undefined" ? null : libraryStore(viewer)));
   const [items, setItems] = useState<Item[] | null>(null);
   const [files, setFiles] = useState<Set<string>>(new Set());
+  const [cloudFiles, setCloudFiles] = useState<Map<string, string>>(new Map());
   const [uploading, setUploading] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    Promise.all([store!.load(), store!.localFiles()]).then(
-      ([i, f]) => { if (live) { setItems(i); setFiles(new Set(f)); } },
+    Promise.all([store!.load(), store!.localFiles(), store!.cloud?.list() ?? new Map<string, string>()]).then(
+      ([i, f, c]) => { if (live) { setItems(i); setFiles(new Set(f)); setCloudFiles(c); } },
       (e: Error) => live && setError(e.message));
     return () => { live = false; };
   }, [store, attempt]);
   const latest = useRef<Item[]>([]);
   useEffect(() => { latest.current = items ?? []; }, [items]);
+  useRefresh(async () => {
+    if (!items || !store?.cloud) return;
+    const known = new Map(items.map((i) => [i.id, i.updatedAt]));
+    const [{ changed, gone }, c] = await Promise.all([store.cloud.changes(known), store.cloud.list()]);
+    setCloudFiles(c);
+    if (!changed.length && !gone.length) return;
+    const dropped = gone.filter((id) => files.has(id) && latest.current.find((i) => i.id === id)?.updatedAt === known.get(id));
+    for (const id of dropped) await store.dropFile(id);
+    if (dropped.length) setFiles((f) => { const n = new Set(f); for (const id of dropped) n.delete(id); return n; });
+    // Anything saved here in the meantime stays.
+    setItems((old) => {
+      const m = new Map(old!.map((i) => [i.id, i]));
+      for (const id of gone) if (m.get(id)?.updatedAt === known.get(id)) m.delete(id);
+      for (const i of changed) if (!m.has(i.id) ? !known.has(i.id) : i.updatedAt > m.get(i.id)!.updatedAt) m.set(i.id, i);
+      return [...m.values()];
+    });
+  });
   const lib = useMemo(() => createLibrary(items ?? []), [items]);
 
   if (error)
@@ -66,48 +87,49 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     setItems((old) => { const m = new Map(old!.map((i) => [i.id, i])); for (const i of list) m.set(i.id, i); return [...m.values()]; });
   };
   const mark = (id: string, on: boolean) => setUploading((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
-  /** Changes one flag of the current copy, which may have been edited during a long upload. */
-  const flag = (id: string, online: boolean) => {
-    const now = latest.current.find((i) => i.id === id);
-    return now ? put([{ ...now, online: online || undefined }]) : Promise.resolve();
-  };
+  const offline = (id: string) => setCloudFiles((m) => { const n = new Map(m); n.delete(id); return n; });
   const value: State = {
     lib, put, uploading, hasAccount: !!store.cloud,
-    has: (id) => files.has(id) || !!lib.byId.get(id)?.online,
-    save: (...list) => { const updatedAt = new Date().toISOString(); return put(list.map((i) => ({ ...i, updatedAt }))); },
+    has: (id) => files.has(id) || cloudFiles.has(id), online: (id) => cloudFiles.has(id),
+    save: (...list) => { const now = Date.now(); return put(list.map((i) => ({ ...i, updatedAt: stampAfter(latest.current.find((o) => o.id === i.id)?.updatedAt, now) }))); },
     async remove(item) {
       await store.remove(item.id);
       if (item.kind === "book") {
         await store.dropFile(item.id);
-        if (item.online) await store.cloud?.remove(item.id);
+        if (cloudFiles.has(item.id)) { await store.cloud?.remove(item.id); offline(item.id); }
       }
       setFiles((f) => { const n = new Set(f); n.delete(item.id); return n; });
       setItems((old) => old!.filter((i) => i.id !== item.id));
     },
     async file(book) {
-      const local = await store.file(book.id);
-      if (local || !book.online || !store.cloud) return local;
-      const got = await store.cloud.download(book.id);
-      await store.keepFile(book.id, got).then(() => setFiles((f) => new Set(f).add(book.id)), () => {});
-      return got;
+      const local = await store.file(book.id), version = cloudFiles.get(book.id), { cloud } = store;
+      // A copy from before the PDF was replaced on another device is downloaded again.
+      if (!cloud || !version || (local && (uploading.has(book.id) || cloud.kept(book.id) === version))) return local;
+      try {
+        const got = await cloud.download(book.id);
+        await store.keepFile(book.id, got).then(() => { cloud.keep(book.id, version); setFiles((f) => new Set(f).add(book.id)); }, () => {});
+        return got;
+      } catch (e) { if (local) return local; throw e; }
     },
     async attach(book, file) {
       await store.keepFile(book.id, file);
       setFiles((f) => new Set(f).add(book.id));
       if (!store.cloud) return;
       if (file.size > MAX_ONLINE) {
-        if (book.online) { await store.cloud.remove(book.id); await flag(book.id, false); }
+        if (cloudFiles.has(book.id)) { await store.cloud.remove(book.id); offline(book.id); }
         setWarning(L(`“${book.name}” is over 50 MB, so it stays on this device only.`, `«${book.name}» pasa de 50 MB, así que se queda solo en este dispositivo.`));
         return;
       }
       // Uploads in the background; the book can be read meanwhile.
       mark(book.id, true);
-      store.cloud.upload(book.id, file)
-        .then(() => flag(book.id, true), (e: Error) => setWarning(L(`“${book.name}” is on this device but could not be stored online: `, `«${book.name}» está en este dispositivo, pero no se pudo guardar en línea: `) + e.message))
+      const { cloud } = store;
+      cloud.upload(book.id, file)
+        .then(async () => { const c = await cloud.list(); cloud.keep(book.id, c.get(book.id)); setCloudFiles(c); })
+        .catch((e: Error) => setWarning(L(`“${book.name}” is on this device but could not be stored online: `, `«${book.name}» está en este dispositivo, pero no se pudo guardar en línea: `) + e.message))
         .finally(() => mark(book.id, false));
     },
     async detach(book) {
-      if (book.online) { await store.cloud?.remove(book.id); await flag(book.id, false); }
+      if (cloudFiles.has(book.id)) { await store.cloud?.remove(book.id); offline(book.id); }
       await store.dropFile(book.id);
       setFiles((f) => { const n = new Set(f); n.delete(book.id); return n; });
     },

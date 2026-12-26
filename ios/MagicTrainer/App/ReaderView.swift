@@ -8,6 +8,8 @@ struct ReaderView: View {
     @Environment(AppModel.self) private var app
     @State private var pdf: PDFDocument?
     @State private var failed = false
+    @State private var trouble: Phrase?
+    @State private var tries = 0
     @State private var reader = Reader()
     @State private var panel = false
     @State private var jumping = false
@@ -19,6 +21,20 @@ struct ReaderView: View {
         let book = app.library.lib.byId[id], here = app.library.files.contains(id)
         Group {
             if let book, here, let pdf { open(book, pdf) }
+            else if book != nil && !here && app.sync.online.contains(id) {
+                VStack(spacing: 14) {
+                    if let trouble {
+                        Text(app.t(trouble)).foregroundStyle(Color.muted).multilineTextAlignment(.center)
+                        Button { tries += 1 } label: { PrimaryLabel(text: app.t("Try again", "Reintentar"), icon: "arrow.clockwise") }.primaryGlass()
+                    } else { ProgressView(); Text(app.t("Downloading the book…", "Descargando el libro…")).foregroundStyle(Color.muted) }
+                }
+                .padding(28).frame(maxWidth: .infinity, maxHeight: .infinity).felt()
+                .task(id: tries) {
+                    trouble = nil
+                    do { try await app.sync.fetch(id) }
+                    catch { if !Task.isCancelled { trouble = (error as? CloudError)?.message ?? Phrase(error.localizedDescription, error.localizedDescription) } }
+                }
+            }
             else if book != nil && here && !failed { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).felt() }
             else {
                 VStack(spacing: 14) {

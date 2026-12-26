@@ -21,6 +21,17 @@ create policy "own library" on public.library_items for all to authenticated
   using (user_id = (select auth.uid()) and (select private.is_active()))
   with check (user_id = (select auth.uid()) and (select private.is_active()));
 
+-- Devices sync at different moments: an older copy never replaces a newer one.
+create or replace function private.keep_newer_item() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.updated_at < old.updated_at then return null; end if;
+  return new;
+end $$;
+drop trigger if exists keep_newer_item on public.library_items;
+create trigger keep_newer_item before update on public.library_items
+  for each row execute function private.keep_newer_item();
+
 -- Private bucket. Each account has a folder named after its id. 50 MB is the most the free plan allows per file.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('books', 'books', false, 52428800, array['application/pdf'])
