@@ -48,8 +48,8 @@ struct SettingsView: View {
                     Button { importing = true } label: { Label(app.t("Import history", "Importar historial"), systemImage: "square.and.arrow.down") }
                     if !app.sessions.isEmpty { Button(role: .destructive) { confirm = true } label: { Label(app.t("Delete history", "Borrar historial"), systemImage: "trash").foregroundStyle(Color.bad) } }
                 } header: { Text(app.t("Your data", "Tus datos")) } footer: {
-                    Text(app.t("Everything stays on this iPhone. Deleting the app deletes it, so export a backup first. Files from the web app can be imported too.",
-                               "Todo se queda en este iPhone. Si borras la app se borra, así que exporta antes una copia. También se pueden importar los archivos de la web."))
+                    Text(app.t("Everything stays on this iPhone. Deleting the app deletes it, so export a backup first. Files from the web app can be imported too. The library has its own file: Library → ⋯ → Export library.",
+                               "Todo se queda en este iPhone. Si borras la app se borra, así que exporta antes una copia. También se pueden importar los archivos de la web. La biblioteca tiene su propio archivo: Biblioteca → ⋯ → Exportar biblioteca."))
                 }
             }
             .felt()

@@ -121,6 +121,103 @@ final class FlowTests: XCTestCase {
         }
     }
 
+    private func waitFor(_ text: String) {
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 8), "\(text) not found")
+    }
+
+    /// Two PDFs whose page 1 is on sheet 5: one belongs to a known book, one is new.
+    func testImportAndReadBooks() {
+        launch("-sample", "-import")
+        app.tabBars.buttons["Library"].tap()
+        let save = app.buttons["import-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 8))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 20)
+        waitFor("Page numbers recognised")
+        shot("17-import")
+        save.tap()
+        waitFor("Another Book")
+        sleep(1)
+        shot("18-books")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Sample Book of Cards")).firstMatch.tap()
+        waitFor("Referenced in")
+        shot("19-book")
+        // From a reference straight to the printed page.
+        app.buttons["page 12"].firstMatch.tap()
+        let page = app.buttons["page-button"]
+        XCTAssertTrue(page.waitForExistence(timeout: 8))
+        XCTAssertEqual(page.label, "Page 12")
+        sleep(2)
+        shot("20-page-12")
+        XCTAssertEqual(page.label, "Page 12")
+        app.buttons["Next page"].tap()
+        sleep(1)
+        XCTAssertEqual(page.label, "Page 13")
+        page.tap()
+        app.alerts.textFields.firstMatch.typeText("30")
+        app.alerts.buttons["Go"].tap()
+        sleep(2)
+        XCTAssertEqual(page.label, "Page 30")
+        shot("21-page-30")
+        tap("page-panel")
+        tap("new-note")
+        app.typeText("Compare with SB 12")
+        tap("add-note")
+        waitFor("Compare with")
+        sleep(1)
+        shot("22-page-notes")
+        app.buttons["Done"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        waitFor("Page 30")
+    }
+
+    func testLibraryEntries() {
+        launch("-sample")
+        app.tabBars.buttons["Library"].tap()
+        tap("kind-routine")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Sample Evening")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))
+        shot("23-routine")
+        tap("play")
+        tap("next-step")
+        sleep(1)
+        shot("24-rehearsal")
+        tap("close-player")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Sample Opener")).firstMatch.tap()
+        waitFor("Hold a")
+        sleep(1)
+        shot("25-trick")
+        let link = app.links.matching(NSPredicate(format: "label CONTAINS %@", "page 7")).firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "references in texts are links")
+        link.tap()
+        waitFor("Choose the PDF")
+        shot("26-no-pdf")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.textFields["item-name"].firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("27-editor")
+        app.buttons["Cancel"].tap()
+        // A new trick, with a reference written by the button.
+        app.navigationBars.buttons.firstMatch.tap()
+        sleep(1)
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("library-add")
+        app.buttons["New trick"].tap()
+        tap("item-name")
+        app.typeText("Written by the test")
+        app.swipeUp()
+        tap("ref-effect")
+        tap("ref-page")
+        app.typeText("20")
+        tap("ref-insert")
+        sleep(1)
+        shot("28-reference")
+        tap("save-item")
+        waitFor("Sample Book of Cards, page 20")
+        shot("29-new-trick")
+    }
+
     func testBrowsing() {
         launch("-sample")
         sleep(1)

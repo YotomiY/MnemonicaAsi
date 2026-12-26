@@ -1,5 +1,5 @@
 "use client";
-import { ChartLine, Clock, Hash, Eye, House, Layers, ListChecks, LogOut, Menu, RotateCcw, Settings, Shield, Shuffle, X } from "lucide-react";
+import { BookOpen, ChartLine, Clock, Hash, Eye, House, Layers, ListChecks, LogOut, Menu, RotateCcw, Settings, Shield, Shuffle, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -18,7 +18,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     { id: "mnemonica", href: "/mnemonica", label: L("Mnemonica", "Mnemónica"), icon: Layers },
     { id: "acaan", href: "/acaan", label: "ACAAN", icon: Hash },
   ].filter((m) => config.global.modules[m.id as "butterfly"]);
-  const main = [{ href: "/dashboard", label: L("Home", "Inicio"), icon: House }, ...modules];
+  const main = [{ href: "/dashboard", label: L("Home", "Inicio"), icon: House }, { href: "/library", label: L("Library", "Biblioteca"), icon: BookOpen }, ...modules];
   const rest = [
     ...(config.global.modules.mnemonica ? [{ href: "/explorer", label: L("Stack explorer", "Explorar la baraja"), icon: ListChecks }] : []),
     { href: "/custom", label: L("Custom session", "Sesión a medida"), icon: Shuffle },
@@ -81,7 +81,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-6 sm:px-8 md:pb-16 md:pt-10">{children}</main>
 
       <nav aria-label={L("Quick access", "Acceso rápido")} className="tabbar fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
-        {[...main, { href: "/stats", label: L("Stats", "Datos"), icon: ChartLine }].map(({ href, label, icon: Icon }) => {
+        {main.map(({ href, label, icon: Icon }) => {
           const on = path === href || path.startsWith(`${href}/`);
           return (
             <Link key={href} href={href} aria-current={on ? "page" : undefined} onClick={() => setMenu(false)}

@@ -4,7 +4,7 @@ import SwiftUI
 /// Everything the app remembers. Kept on the device as three JSON files.
 @MainActor @Observable
 final class AppModel {
-    enum TabID: Hashable { case train, stack, stats, settings }
+    enum TabID: Hashable { case train, library, stack, stats, settings }
 
     var settings: Settings { didSet { if settings != oldValue { save(settings, "settings") } } }
     var config: Config {
@@ -18,6 +18,8 @@ final class AppModel {
     var acaanDraft: AcaanConfig { didSet { if acaanDraft != oldValue { save(acaanDraft, "acaan-draft") } } }
     private(set) var sessions: [TrainingSession]
     private(set) var engine: AcaanEngine
+
+    let library: LibraryModel
 
     var tab = TabID.train
     var flow: SessionFlow?
@@ -54,8 +56,15 @@ final class AppModel {
                                                   to: folder.appending(path: "sessions-unreadable-\(Int(Date.now.timeIntervalSince1970)).json"))
             }
         }
+        library = LibraryModel(folder: folder, testing: testing)
         #if DEBUG
-        if args.contains("-sample") { sessions = Sample.history(Stack(cards: config.stack)) }
+        if args.contains("-sample") {
+            sessions = Sample.history(Stack(cards: config.stack))
+            try? library.put(Sample.library)
+        }
+        if args.contains("-import") {
+            library.incoming = .init(urls: [Sample.pdf("Sample Book of Cards", author: "Alex Sample"), Sample.pdf("Another Book", author: "Sam Example")])
+        }
         #endif
         self.sessions = sessions
     }

@@ -16,6 +16,7 @@ struct RootView: View {
         @Bindable var app = app
         TabView(selection: $app.tab) {
             Tab(app.t("Train", "Entrenar"), systemImage: "suit.spade.fill", value: AppModel.TabID.train) { HomeView() }
+            Tab(app.t("Library", "Biblioteca"), systemImage: "books.vertical.fill", value: AppModel.TabID.library) { LibraryView() }
             Tab(app.t("Stack", "Baraja"), systemImage: "square.stack.3d.up.fill", value: AppModel.TabID.stack) { ExplorerView() }
             Tab(app.t("Progress", "Progreso"), systemImage: "chart.line.uptrend.xyaxis", value: AppModel.TabID.stats) { StatsView() }
             Tab(app.t("Settings", "Ajustes"), systemImage: "gearshape.fill", value: AppModel.TabID.settings) { SettingsView() }
@@ -28,6 +29,7 @@ struct RootView: View {
                 .modifier(Look(app: app, reduceMotion: reduceMotion))
         }
         .modifier(Look(app: app, reduceMotion: reduceMotion))
+        .onOpenURL { app.receive([$0]) }
         .alert(app.alert ?? "", isPresented: Binding { app.alert != nil } set: { if !$0 { app.alert = nil } }) {
             Button("OK") {}
         }
@@ -35,7 +37,7 @@ struct RootView: View {
 }
 
 /// Theme, language and the animation setting. Covers need it again: they don't inherit it.
-private struct Look: ViewModifier {
+struct Look: ViewModifier {
     let app: AppModel, reduceMotion: Bool
     func body(content: Content) -> some View {
         let motion = app.settings.animations && !reduceMotion

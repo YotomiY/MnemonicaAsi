@@ -14,12 +14,16 @@ The ACAAN arithmetic and handling follow the book; you can change them in Admin 
 
 The Butterfly backs are in `public/cards`. Replace them there or in Admin → Butterfly.
 
+The **Library** is your own repertoire: books, routines, tricks, moves, authors and
+notes ([how it works](#the-library)).
+
 ## Put it online for free
 
 ### 1. Database and login (Supabase)
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open **SQL Editor**, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it.
+   Then do the same with [`supabase/migrations/0002_library.sql`](supabase/migrations/0002_library.sql), for the library.
 3. In the **Authentication** settings for the email provider:
    - Turn off **Confirm email**, unless you set up your own SMTP server. Supabase's
      built-in email is for testing: it has a very low limit and may not deliver to
@@ -51,12 +55,31 @@ waits in Admin → Users until you approve them.
 
 - Supabase pauses free projects after about a week without activity. Your data is kept;
   restore the project from its dashboard.
+- Supabase's free plan stores 1 GB of files, and 50 MB per file. A larger PDF stays in
+  the browser where you imported it.
 - Vercel's free plan is for personal, non-commercial use.
 
 ### Without Supabase
 
 Leave the variables out and the site runs in **local mode**: no login, and each
 visitor's data and admin changes stay in their own browser. Good for trying it out.
+
+## The library
+
+- **Import books.** Choose or drop one or more PDFs. The app reads the title, author,
+  chapters, cover and page numbers, and finds the book if you already have an entry for it.
+- **References.** Each book has a short code. Write it with a page in any text, like
+  `CC1 51`, `CC1 48 to 53` or `HU ch. III`, and it becomes a link that opens the PDF at that
+  printed page. The book lists everything that mentions it.
+- **Page numbers.** Scans rarely start at page 1. If they weren't recognised, open any page
+  while reading and type the number printed on it, once.
+- **Texts** use light Markdown: `1.` steps, `-` points, `##` headings, tables, `**bold**`.
+  `[[Name]]` links to any entry, and the names of your moves link by themselves.
+- **Library file.** Export and import everything except the PDFs, as a backup or between
+  the website and the iPhone app. The newer version of each entry is kept.
+
+The library is private: with Supabase, only its owner can read it, not even an administrator.
+Entries and PDFs are never part of this repository.
 
 ## Develop
 
@@ -77,6 +100,7 @@ src/app                 routes; (app)/ needs a verified user, admin/ an administ
 src/proxy.ts            sends visitors without a session to /login
 src/data                cards, Mnemonica stack, settings, default configuration
 src/modules/training    questions, session engine, runner, report (shared by all modules)
+src/modules/library      books, references, reader, repertoire
 src/modules/butterfly | mnemonica | acaan | statistics | settings | admin | auth
 src/components          playing cards, answer inputs, clock, form controls
 src/services            Supabase clients, storage (cloud or browser)
